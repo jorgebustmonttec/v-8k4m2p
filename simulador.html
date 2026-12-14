@@ -1,0 +1,1416 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta name="robots" content="noindex, nofollow" />
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simulador UNEZ · Historias de Recursamiento, Seriación y Bajas</title>
+<style>
+  :root {
+    --bg: #f6f8fb;
+    --card: #ffffff;
+    --text: #0f172a;
+    --muted: #64748b;
+    --border: #e2e8f0;
+    --accent: #2563eb;
+    --accent-soft: #eff6ff;
+    --green: #15803d; --green-bg: #dcfce7;
+    --amber: #b45309; --amber-bg: #fef3c7;
+    --orange: #c2410c; --orange-bg: #ffedd5;
+    --red: #b91c1c; --red-bg: #fee2e2;
+    --slate: #475569; --slate-bg: #f1f5f9;
+    --dark-red: #7f1d1d; --dark-red-bg: #fecaca;
+    --purple: #6d28d9; --purple-bg: #ede9fe;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.45;
+    padding-bottom: 60px;
+  }
+
+  /* Sticky Header & Timeline */
+  header {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    background: rgba(255,255,255,0.95);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--border);
+    padding: 12px 20px 14px;
+  }
+  .top-row {
+    max-width: 1360px;
+    margin: 0 auto 12px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .brand h1 {
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+  .brand span {
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  button, select {
+    font-family: inherit;
+    font-size: 13px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: #fff;
+    color: var(--text);
+    padding: 6px 12px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  button:hover:not(:disabled), select:hover {
+    border-color: #cbd5e1;
+    background: #f8fafc;
+  }
+  button:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+  .btn-primary {
+    background: var(--accent);
+    color: #fff;
+    border-color: var(--accent);
+    font-weight: 600;
+  }
+  .btn-primary:hover:not(:disabled) {
+    background: #1d4ed8;
+    border-color: #1d4ed8;
+  }
+  .btn-toggle.active {
+    background: var(--red-bg);
+    color: var(--red);
+    border-color: #fca5a5;
+    font-weight: 600;
+  }
+
+  /* Timeline Stepper */
+  .timeline-wrap {
+    max-width: 1360px;
+    margin: 0 auto;
+    overflow-x: auto;
+    padding-bottom: 2px;
+  }
+  .timeline {
+    display: grid;
+    grid-template-columns: repeat(9, minmax(120px, 1fr));
+    gap: 6px;
+  }
+  .step-pill {
+    text-align: left;
+    padding: 7px 9px;
+    border-radius: 9px;
+    border: 1px solid var(--border);
+    background: #fff;
+    cursor: pointer;
+    position: relative;
+  }
+  .step-pill .term {
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--muted);
+  }
+  .step-pill .label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .step-pill.past {
+    background: #f8fafc;
+    border-color: #cbd5e1;
+  }
+  .step-pill.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    box-shadow: 0 3px 10px rgba(37, 99, 235, 0.22);
+  }
+  .step-pill.active .term,
+  .step-pill.active .label { color: #fff; }
+
+  /* Main Container */
+  main {
+    max-width: 1360px;
+    margin: 18px auto 0;
+    padding: 0 20px;
+  }
+
+  /* Step Banner */
+  .step-banner {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px 20px;
+    margin-bottom: 16px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+  }
+  .step-meta {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 4px;
+  }
+  .step-badge {
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-weight: 700;
+    font-size: 12px;
+    padding: 3px 9px;
+    border-radius: 999px;
+  }
+  .step-date {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--muted);
+  }
+  .step-banner h2 {
+    font-size: 20px;
+    font-weight: 700;
+    margin-bottom: 4px;
+  }
+  .step-banner p {
+    font-size: 14px;
+    color: #334155;
+    max-width: 820px;
+  }
+  .summary-counters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .counter {
+    padding: 6px 11px;
+    border-radius: 10px;
+    font-size: 12px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  /* Collapsible Universe Bar */
+  details.universe {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px 16px;
+    margin-bottom: 16px;
+    font-size: 13px;
+  }
+  details.universe summary {
+    cursor: pointer;
+    font-weight: 600;
+    color: #334155;
+    list-style: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  details.universe summary::-webkit-details-marker { display: none; }
+  .universe-grid {
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 14px;
+  }
+  .universe-box h4 {
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+  .universe-box ul {
+    padding-left: 16px;
+    color: #334155;
+  }
+  .universe-box li { margin-bottom: 3px; }
+
+  /* Student Grid */
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+    gap: 14px;
+  }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 15px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+    cursor: pointer;
+    position: relative;
+  }
+  .card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(15, 23, 42, 0.06);
+    border-color: #cbd5e1;
+  }
+  .card.changed {
+    border-color: #93c5fd;
+    box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.1);
+  }
+  .card.out {
+    background: #fff5f5;
+    border-color: #fecaca;
+  }
+  .card-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .student-name {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .student-role {
+    font-size: 11.5px;
+    color: var(--muted);
+  }
+
+  /* Status Pills */
+  .status {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 9px;
+    border-radius: 999px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .st-regular { background: var(--green-bg); color: var(--green); }
+  .st-irregular { background: var(--amber-bg); color: var(--amber); }
+  .st-repetidor { background: var(--orange-bg); color: var(--orange); }
+  .st-bloqueado { background: var(--red-bg); color: var(--red); }
+  .st-baja-temp { background: var(--slate-bg); color: var(--slate); }
+  .st-baja-def { background: var(--dark-red-bg); color: var(--dark-red); }
+  .st-zona-roja { background: var(--purple-bg); color: var(--purple); }
+
+  /* Event box */
+  .event-box {
+    background: #f8fafc;
+    border-left: 3px solid var(--accent);
+    padding: 8px 10px;
+    border-radius: 0 8px 8px 0;
+    font-size: 13px;
+    color: #1e293b;
+  }
+  .card.out .event-box {
+    background: #fee2e2;
+    border-left-color: var(--dark-red);
+  }
+
+  /* Chips */
+  .section-lbl {
+    font-size: 10.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+  .chip {
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 3px 8px;
+    border-radius: 6px;
+    border: 1px solid transparent;
+  }
+  .c-ok { background: #ecfdf5; color: #047857; border-color: #a7f3d0; }
+  .c-1ra { background: #eff6ff; color: #1d4ed8; border-color: #bfdbfe; }
+  .c-extra { background: #fef3c7; color: #92400e; border-color: #fde68a; }
+  .c-3ra { background: #ffedd5; color: #9a3412; border-color: #fed7aa; }
+  .c-5ta { background: #f3e8ff; color: #6b21a8; border-color: #d8b4fe; }
+  .c-fail { background: #fee2e2; color: #b91c1c; border-color: #fecaca; }
+  .c-lock { background: #f1f5f9; color: #64748b; border-color: #cbd5e1; text-decoration: line-through; }
+
+  /* Money row */
+  .money-row {
+    font-size: 12px;
+    color: #334155;
+    padding-top: 8px;
+    border-top: 1px dashed var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+  .money-row strong { color: var(--text); }
+  .card-hint {
+    font-size: 11px;
+    color: var(--accent);
+    white-space: nowrap;
+  }
+
+  /* SIIA Bug Callout */
+  .siia-bug {
+    display: none;
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    border-radius: 8px;
+    padding: 7px 10px;
+    font-size: 12px;
+    color: #991b1b;
+  }
+  body.show-bugs .siia-bug { display: block; }
+
+  /* Modal (Individual Journey & Glossary) */
+  .modal-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.5);
+    z-index: 60;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    background: #fff;
+    border-radius: 16px;
+    max-width: 720px;
+    width: 100%;
+    max-height: 85vh;
+    overflow-y: auto;
+    padding: 22px 24px;
+    box-shadow: 0 20px 50px rgba(15, 23, 42, 0.25);
+  }
+  .modal-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 14px;
+    gap: 12px;
+  }
+  .modal-head h3 { font-size: 18px; }
+  .journey-item {
+    border-left: 2px solid var(--border);
+    padding: 0 0 14px 16px;
+    position: relative;
+  }
+  .journey-item:last-child { border-left-color: transparent; padding-bottom: 0; }
+  .journey-item::before {
+    content: "";
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--accent);
+    position: absolute;
+    left: -6px;
+    top: 4px;
+  }
+  .journey-item.current::before {
+    background: #16a34a;
+    box-shadow: 0 0 0 4px #dcfce7;
+  }
+  .journey-step-title {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--muted);
+    margin-bottom: 3px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .journey-text { font-size: 13.5px; color: var(--text); margin-bottom: 4px; }
+  .journey-money { font-size: 12px; color: var(--muted); }
+
+  .glossary-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 10px;
+    font-size: 13px;
+  }
+  .gloss-item {
+    background: #f8fafc;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px;
+  }
+  .gloss-item strong { display: block; margin-bottom: 3px; }
+</style>
+</head>
+<body>
+<div style="background:#18181B;color:#E4E4E7;padding:8px 16px;display:flex;align-items:center;justify-content:space-between;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:12.5px;position:sticky;top:0;z-index:9999;">
+  <a href="./index.html" style="color:#FFF;text-decoration:none;border:1px solid #3F3F46;border-radius:5px;padding:4px 10px;">&larr; Menú</a>
+  <a href="./mockup.html" style="color:#E4E4E7;text-decoration:none;border:1px solid #3F3F46;border-radius:5px;padding:4px 10px;">Ir al Mockup SIIA &rarr;</a>
+</div>
+
+<header>
+  <div class="top-row">
+    <div class="brand">
+      <h1>🎓 Simulador UNEZ · Historias de Recursamiento</h1>
+      <span>Ingeniería Industrial y de Sistemas (Tetramestral) · Usa ← y → para avanzar en el tiempo</span>
+    </div>
+    <div class="controls">
+      <button id="btnPrev">← Anterior</button>
+      <button id="btnPlay" class="btn-primary">▶ Reproducir</button>
+      <button id="btnNext">Siguiente →</button>
+      <select id="studentFilter" title="Filtrar estudiante">
+        <option value="all">Ver los 8 estudiantes</option>
+      </select>
+      <button id="btnBugs" class="btn-toggle" title="Muestra en qué pasos falla SIIA hoy según las pruebas del 02/12">🔍 Comparar vs SIIA hoy</button>
+      <button id="btnGlossary">? Reglas y costos</button>
+    </div>
+  </div>
+  <div class="timeline-wrap">
+    <div class="timeline" id="timeline"></div>
+  </div>
+</header>
+
+<main>
+  <section class="step-banner" id="stepBanner"></section>
+
+  <details class="universe">
+    <summary>
+      <span>🏫 Ver escenario base compartido (materias con seriación, profes, aulas y grupos que se reutilizan en los 4 tetras)</span>
+      <span style="font-size:12px;color:#2563eb;">Abrir / cerrar ▾</span>
+    </summary>
+    <div class="universe-grid">
+      <div class="universe-box">
+        <h4>Materias y Seriación</h4>
+        <ul>
+          <li><strong>1.º:</strong> Cálculo Dif., Química, Inglés I, Progra I, Dibujo Ind. *(Dibujo no se oferta en Tetra 2)*</li>
+          <li><strong>2.º:</strong> Cálculo Int. <em>(pide Cálculo Dif.)</em>, Física I <em>(pide Cálculo Dif.)</em>, Inglés II <em>(pide Inglés I)</em>, Progra II <em>(pide Progra I)</em>, Administración</li>
+          <li><strong>3.º:</strong> Ecuaciones Dif. <em>(pide Cálculo Int.)</em>, Estadística, Inglés III <em>(pide Inglés II)</em></li>
+        </ul>
+      </div>
+      <div class="universe-box">
+        <h4>Profesores y Aulas (se reúsan cada tetra)</h4>
+        <ul>
+          <li><strong>Prof. Héctor Navarro</strong> — Matemáticas y Física</li>
+          <li><strong>Profa. Laura Elizondo</strong> — Química y Dibujo</li>
+          <li><strong>Prof. Ricardo Montemayor</strong> — Programación y Estadística</li>
+          <li><strong>Profa. Patricia Benavides</strong> — Inglés</li>
+          <li><strong>Prof. Óscar Trevino</strong> — Administración</li>
+          <li><strong>Aulas:</strong> A-101, A-102, A-201 y LAB-1</li>
+        </ul>
+      </div>
+      <div class="universe-box">
+        <h4>Grupos clave en Tetra 2 (para probar empalmes)</h4>
+        <ul>
+          <li><strong>2.º Matutino (07:00–12:00):</strong> grupo regular de nuestra generación</li>
+          <li><strong>1.º Matutino A (Gen nueva):</strong> Química a las 07:00 → <strong>choca</strong> con Administración de 2.º</li>
+          <li><strong>1.º Matutino B (Gen nueva):</strong> Química a las 12:00 → <strong>sin choque</strong></li>
+          <li><strong>1.º Nocturno (Gen nueva):</strong> 18:00–22:00 → <strong>opción #1 de Control Escolar</strong></li>
+          <li><strong>Grupo SEM-1 (reprobados):</strong> comparte salón A-102 y Profa. Laura con 1.º Matutino B</li>
+        </ul>
+      </div>
+    </div>
+  </details>
+
+  <section class="grid" id="studentGrid"></section>
+</main>
+
+<!-- Student full journey modal -->
+<div class="modal-backdrop" id="journeyModal">
+  <div class="modal">
+    <div class="modal-head">
+      <div>
+        <h3 id="modalTitle"></h3>
+        <div id="modalSub" style="font-size:13px;color:var(--muted);"></div>
+      </div>
+      <button onclick="closeModal('journeyModal')">✕ Cerrar</button>
+    </div>
+    <div id="modalBody"></div>
+  </div>
+</div>
+
+<!-- Glossary modal -->
+<div class="modal-backdrop" id="glossaryModal">
+  <div class="modal">
+    <div class="modal-head">
+      <div>
+        <h3>Reglas y costos de referencia (UNEZ)</h3>
+        <div style="font-size:13px;color:var(--muted);">Resumen rápido de las reglas oficiales usadas en estas 8 historias</div>
+      </div>
+      <button onclick="closeModal('glossaryModal')">✕ Cerrar</button>
+    </div>
+    <div class="glossary-grid">
+      <div class="gloss-item">
+        <strong>Oportunidades impares (cursar)</strong>
+        <b>1ra:</b> curso normal (4 parcialidades)<br>
+        <b>3ra:</b> 1er recursamiento ($1,600, pagable en abonos antes de acabar el tetra)<br>
+        <b>5ta:</b> 2do recursamiento ($2,000; si llevas 5ta, solo llevas 5tas)
+      </div>
+      <div class="gloss-item">
+        <strong>Oportunidades pares (extraordinario)</strong>
+        <b>2da:</b> $350 · <b>4ta:</b> $450 · <b>6ta:</b> $600.<br>
+        Calificación máxima: <b>7</b>. Se paga aunque no se presente (<b>NP</b>, cuenta como 5). Reprobar <b>6ta = Baja definitiva</b>.
+      </div>
+      <div class="gloss-item">
+        <strong>Tipos de alumno</strong>
+        <b>Regular:</b> solo 1ras (deber 2da sigue siendo regular).<br>
+        <b>Irregular:</b> grupo regular + 1 o 2 materias en 3ra.<br>
+        <b>Repetidor:</b> 3+ materias en 3ra o cualquier 5ta (solo recursadas, sin parcialidades normales).
+      </div>
+      <div class="gloss-item">
+        <strong>Seriación, distancia y bajas</strong>
+        <b>Seriación:</b> si repruebas la antecesora, no cursas la que sigue.<br>
+        <b>Distancia:</b> nunca más de 1 grado abajo (no pasas a 3.º debiendo una de 1.º).<br>
+        <b>Baja con derecho:</b> expediente igual.<br>
+        <b>Baja sin derecho:</b> sube +2 oportunidades (1ra→3ra), pierde derecho al extraordinario saltado (pero NO lo paga); prohibida llevando 5ta.
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const STEPS = [
+  {
+    id: 0,
+    term: "Tetra 1",
+    short: "Inicio Sep 2026",
+    date: "Septiembre 2026 · Inicio del Tetramestre 1 (SEP-DIC)",
+    title: "Arranca la Generación 1 en 1.º Matutino",
+    desc: "Los 8 estudiantes entran juntos a 1.º Matutino (07:00–12:00). Todos llevan las mismas 5 materias en 1ra oportunidad: Cálculo Diferencial, Química General, Inglés I, Programación I y Dibujo Industrial."
+  },
+  {
+    id: 1,
+    term: "Tetra 1",
+    short: "Finales Dic 2026",
+    date: "Principios de Diciembre 2026 · Calificaciones finales de Tetra 1",
+    title: "Salen las calificaciones finales del primer tetramestre",
+    desc: "Los profesores capturan finales. Solo Sofía y Fernanda aprueban todo limpio; los demás reprueban entre 1 y 3 materias y pasan a zona de extraordinarios (2da oportunidad)."
+  },
+  {
+    id: 2,
+    term: "Tetra 1",
+    short: "Extras 2da Dic 2026",
+    date: "Mediados de Diciembre 2026 · Extraordinarios (2da) y Pagos",
+    title: "Semana de extraordinarios (2da) y liquidación de adeudos",
+    desc: "Cada quien que reprobó pide su 2da ($350, tope de calificación 7). Quien no pague queda bloqueado para reinscribirse; quien saque NP o repruebe se va a recursamiento (3ra)."
+  },
+  {
+    id: 3,
+    term: "Tetra 2",
+    short: "Reinscripción Ene 2027",
+    date: "Enero 2027 · Reinscripción e inicio del Tetramestre 2 (ENE-ABR)",
+    title: "Se arma la carga del Tetra 2: regulares, irregulares, repetidores y seriación",
+    desc: "Entra la Generación 2 a 1.º (Matutino A que choca, Matutino B sin choque, Nocturno y SEM-1). Dibujo Industrial NO se oferta este tetra. Aquí entran seriación, empalmes y cobros diferenciados."
+  },
+  {
+    id: 4,
+    term: "Tetra 2",
+    short: "Bajas Feb–Mar 2027",
+    date: "Febrero–Marzo 2027 · Mitad del Tetramestre 2 (Ventanas de Baja)",
+    title: "Llegan las bajas: con derecho vs sin derecho, y baja de 1 solo grupo",
+    desc: "Mateo usa la ventana abierta (baja con derecho) solo para su grupo regular. Fernanda se complica después del cierre y mete baja SIN derecho (sube +2 oportunidades y pierde derecho a la 2da, sin tener que pagarla)."
+  },
+  {
+    id: 5,
+    term: "Tetra 2",
+    short: "Finales y 4tas Abr 2027",
+    date: "Abril 2027 · Finales del Tetra 2 y Extraordinarios (2da y 4ta)",
+    title: "Cierre del Tetra 2: varios se recuperan, Emiliano cae a 5ta",
+    desc: "Valeria, Mateo y Camila aprueban sus recursamientos y quedan listos para regresar a Regular. Emiliano reprueba Química en 3ra, saca NP en su 4ta ($450) y además reprueba Administración."
+  },
+  {
+    id: 6,
+    term: "Tetra 3",
+    short: "Reinscripción May 2027",
+    date: "Mayo 2027 · Reinscripción al Tetramestre 3 (MAY-AGO)",
+    title: "Regla de distancia (Andrés), Zona Roja de 5ta (Emiliano) y regresos",
+    desc: "Entra la Generación 3 (aquí SÍ vuelve Dibujo Industrial). Andrés no puede pasar a 3.º debiendo una de 1.º. Emiliano solo puede llevar su 5ta (su 3ra espera). Fernanda vuelve como Repetidora."
+  },
+  {
+    id: 7,
+    term: "Tetra 3",
+    short: "Cierre Jul–Ago 2027",
+    date: "Julio–Agosto 2027 · Mitad y Finales del Tetramestre 3",
+    title: "Intento de baja prohibida en 5ta y finales de Tetra 3",
+    desc: "Emiliano intenta meter baja sin derecho en plena 5ta para evitar reprobar, pero el sistema se lo prohíbe y termina reprobando con 6. Andrés, Valeria, Sofía, Diego, Mateo, Camila y Fernanda aprueban."
+  },
+  {
+    id: 8,
+    term: "Tetra 4",
+    short: "6ta y Desenlace Sep 2027",
+    date: "Septiembre 2027 · Extraordinario 6ta y arranque del Tetramestre 4",
+    title: "Desenlace: Emiliano truena la 6ta (Baja Definitiva) y los demás siguen",
+    desc: "Emiliano presenta su última oportunidad (6ta, $600) y reprueba con 5 → queda fuera de la UNEZ. Andrés por fin pasa a 3.º, Fernanda regresa a Regular y la generación avanza."
+  }
+];
+
+const STUDENTS = [
+  {
+    id: "sofia",
+    name: "Sofía Ramírez Garza",
+    role: "Historia 1 · Camino feliz (Regular 100%)",
+    steps: [
+      {
+        status: "Regular", stClass: "st-regular",
+        event: "Inicia 1.º Matutino sin incidencias con su carga completa de 5 materias.",
+        chips: [{t:"Cálculo Dif. (1ra)", c:"c-1ra"}, {t:"Química (1ra)", c:"c-1ra"}, {t:"Inglés I (1ra)", c:"c-1ra"}, {t:"Progra I (1ra)", c:"c-1ra"}, {t:"Dibujo (1ra)", c:"c-1ra"}],
+        money: "4 parcialidades normales al corriente",
+        bug: null
+      },
+      {
+        status: "Regular", stClass: "st-regular",
+        event: "Aprueba las 5 materias con promedio de 9.2. Cero extraordinarios.",
+        chips: [{t:"5/5 aprobadas ✓", c:"c-ok"}],
+        money: "Tetra 1 liquidado ($0 adeudo)",
+        bug: null
+      },
+      {
+        status: "Regular", stClass: "st-regular",
+        event: "Descansa en semana de extraordinarios. Si intenta pedir un extraordinario por error, el sistema la bloquea porque ya aprobó.",
+        chips: [{t:"Sin extraordinarios", c:"c-ok"}],
+        money: "$0 extra",
+        bug: null
+      },
+      {
+        status: "Regular", stClass: "st-regular",
+        event: "Se reinscribe limpia a 2.º Matutino (5 materias en 1ra) en el periodo ENE-ABR 2027.",
+        chips: [{t:"Cálculo Int. (1ra)", c:"c-1ra"}, {t:"Física I (1ra)", c:"c-1ra"}, {t:"Inglés II (1ra)", c:"c-1ra"}, {t:"Progra II (1ra)", c:"c-1ra"}, {t:"Admin (1ra)", c:"c-1ra"}],
+        money: "Reinscripción + 4 parcialidades normales",
+        bug: "En SIIA hoy (verificado 10/12): (1) Choque de aulas/profes entre periodos distintos (#48). (2) Con ventana abierta en SD26, secuestra nextPeriod y bloquea con R2 (#53). (3) Al cerrar SD26 sí abre EA27, pero con varios grupos de 2.º auto-elige solo uno sin selector y por API confirm-schedule dejó a un alumno de 1.º saltarse directo a 3.º. (4) El comprobante de reinscripción de 2.º trae ciclo/grupo/periodo de 1.º."
+      },
+      {
+        status: "Regular", stClass: "st-regular",
+        event: "Cursa 2.º Matutino normal, sin bajas ni incidencias.",
+        chips: [{t:"2.º Matutino en curso", c:"c-1ra"}],
+        money: "Parcialidades al corriente",
+        bug: null
+      },
+      {
+        status: "Regular", stClass: "st-regular",
+        event: "Aprueba las 5 materias de 2.º con promedio 9.4 y termina de pagar.",
+        chips: [{t:"5/5 aprobadas ✓", c:"c-ok"}],
+        money: "Tetra 2 liquidado ($0 adeudo)",
+        bug: "🔴 BUG CRÍTICO NUEVO (10/12): Al pagar la reinscripción de 2.º (tanto en Ventanilla como validando comprobante en Tesorería), el pago queda PAGADO ($0 pendiente), pero la inscripción (enrollment.status) se queda pegada en PENDING para siempre — bloqueando a TODOS los alumnos para pasar de 2.º a 3.º con R2."
+      },
+      {
+        status: "Regular", stClass: "st-regular",
+        event: "Pasa limpia a 3.º Matutino (Ecuaciones Dif., Estadística, Inglés III).",
+        chips: [{t:"Ecuaciones Dif. (1ra)", c:"c-1ra"}, {t:"Estadística (1ra)", c:"c-1ra"}, {t:"Inglés III (1ra)", c:"c-1ra"}],
+        money: "Reinscripción + 4 parcialidades normales",
+        bug: null
+      },
+      {
+        status: "Regular", stClass: "st-regular",
+        event: "Aprueba todas las materias de 3.º sin problemas.",
+        chips: [{t:"3.º aprobado ✓", c:"c-ok"}],
+        money: "Tetra 3 liquidado",
+        bug: null
+      },
+      {
+        status: "Regular", stClass: "st-regular",
+        event: "Avanza puntual a 4.º tetramestre con historial impecable.",
+        chips: [{t:"Avanza a 4.º ✓", c:"c-ok"}],
+        money: "Sin cargos extra en toda la carrera",
+        bug: "Verificado 10/12 (carrera 3/3 grados): ✅ Mi título SÍ la reconoce egresada y elegible (11 pasos abiertos) y el Kárdex trae sus 6/6 materias (9.0). ❌ Pero Reinscripción sigue mostrando R2 ('Tu grupo aún no está autorizado') en vez de Egresado, y Constancia de estudios sigue imprimiendo Grado 1."
+      }
+    ]
+  },
+  {
+    id: "diego",
+    name: "Diego Morales Treviño",
+    role: "Historia 2 · Extraordinario (2da) tope 7 + bloqueo por adeudo",
+    steps: [
+      {
+        status: "Regular", stClass: "st-regular",
+        event: "Inicia 1.º Matutino normal con sus 5 materias.",
+        chips: [{t:"5 materias de 1.º (1ra)", c:"c-1ra"}],
+        money: "4 parcialidades normales",
+        bug: null
+      },
+      {
+        status: "Regular", stClass: "st-regular",
+        event: "Aprueba 4 materias, pero reprueba Química General con 6. Como solo debe una 2da, sigue siendo Regular.",
+        chips: [{t:"4 aprobadas ✓", c:"c-ok"}, {t:"Química: 6 (Reprobada)", c:"c-fail"}],
+        money: "Parcialidades liquidadas",
+        bug: null
+      },
+      {
+        status: "Bloqueado → Regular", stClass: "st-bloqueado",
+        event: "Pide 2da de Química ($350). Primero olvida pagar → SIIA lo bloquea para reinscribirse y no deja calificarlo. Luego paga los $350, Tesorería valida el recibo, presenta el examen y saca 8 → se topa en 7 y aprueba.",
+        chips: [{t:"Química 2da: 8 → topado en 7 ✓", c:"c-extra"}],
+        money: "Pagó $350 (2da) → adeudo en $0",
+        bug: "En SIIA hoy: (1) Jala el concepto genérico 'Examen Extraordinario' ($500) del ciclo viejo 2024-2025 y no distingue 2da ($350) / 4ta ($450) / 6ta ($600). (2) Nace en ATRASO con fecha límite 22/09 (Parcialidad 1) y validar la evidencia en Tesorería NO quita el adeudo en Mis pagos (solo se destraba si se cobra en Ventanilla). (3) Dejó guardar 8 sin topar en 7. (4) Profesor da 400 (#47) mientras Control Escolar sí puede calificar (#50)."
+      },
+      {
+        status: "Regular", stClass: "st-regular",
+        event: "Ya acreditó Química en 2da y no debe nada → entra limpio a 2.º Matutino como Regular.",
+        chips: [{t:"2.º Matutino completo (1ra)", c:"c-1ra"}],
+        money: "Reinscripción + 4 parcialidades normales",
+        bug: null
+      },
+      {
+        status: "Regular", stClass: "st-regular",
+        event: "Cursa 2.º Matutino sin problemas.",
+        chips: [{t:"2.º Matutino en curso", c:"c-1ra"}],
+        money: "Al corriente",
+        bug: null
+      },
+      {
+        status: "Regular", stClass: "st-regular",
+        event: "Aprueba sus 5 materias de 2.º.",
+        chips: [{t:"5/5 aprobadas ✓", c:"c-ok"}],
+        money: "Tetra 2 liquidado",
+        bug: null
+      },
+      {
+        status: "Regular", stClass: "st-regular",
+        event: "Se reinscribe a 3.º Matutino sin ningún arrastre.",
+        chips: [{t:"3.º Matutino completo (1ra)", c:"c-1ra"}],
+        money: "Parcialidades normales",
+        bug: null
+      },
+      {
+        status: "Regular", stClass: "st-regular",
+        event: "Aprueba 3.º completo.",
+        chips: [{t:"3.º aprobado ✓", c:"c-ok"}],
+        money: "Tetra 3 liquidado",
+        bug: null
+      },
+      {
+        status: "Regular", stClass: "st-regular",
+        event: "Avanza a 4.º normal. Su único susto fue el extraordinario del primer tetra.",
+        chips: [{t:"Avanza a 4.º ✓", c:"c-ok"}],
+        money: "Total extra pagado: $350",
+        bug: null
+      }
+    ]
+  },
+  {
+    id: "valeria",
+    name: "Valeria Cantú Lozano",
+    role: "Historia 3 · Irregular clásico (1 en 3ra en Nocturno + abonos)",
+    steps: [
+      {
+        status: "Regular", stClass: "st-regular",
+        event: "Inicia 1.º Matutino con sus 5 materias.",
+        chips: [{t:"5 materias de 1.º (1ra)", c:"c-1ra"}],
+        money: "4 parcialidades normales",
+        bug: null
+      },
+      {
+        status: "Regular", stClass: "st-regular",
+        event: "Aprueba 4 materias y reprueba Química General con 5.",
+        chips: [{t:"4 aprobadas ✓", c:"c-ok"}, {t:"Química: 5 (Reprobada)", c:"c-fail"}],
+        money: "Parcialidades liquidadas",
+        bug: null
+      },
+      {
+        status: "Irregular", stClass: "st-irregular",
+        event: "Pide 2da de Química y paga los $350, pero no asiste al examen → queda NP (cuenta como 5). El pago de $350 se mantiene y pasa a 3ra oportunidad.",
+        chips: [{t:"Química 2da: NP → va a 3ra", c:"c-fail"}],
+        money: "Pagó $350 (no reembolsable)",
+        bug: null
+      },
+      {
+        status: "Irregular", stClass: "st-irregular",
+        event: "Control Escolar sigue el orden real: primero busca otro turno. Lleva su 2.º Matutino (mañana) + Química en 3ra con 1.º Nocturno (18:00, cero empalmes). En listas totales NO se cuenta doble.",
+        chips: [{t:"2.º Matutino (5 en 1ra)", c:"c-1ra"}, {t:"Química en 1.º Nocturno (3ra)", c:"c-3ra"}],
+        money: "Parcialidades normales + $1,600 de 3ra (abona $600 al inicio)",
+        bug: "En SIIA hoy: NO existe pantalla para inscribirla a una materia suelta en otro grupo/turno; reinscripción solo la mete a 2.º Matutino sin agregar la 3ra."
+      },
+      {
+        status: "Irregular", stClass: "st-irregular",
+        event: "Sigue cursando ambos turnos. Abona los $1,000 restantes de su 3ra antes de que acabe el tetra para no bloquearse en P3.",
+        chips: [{t:"2.º Matutino", c:"c-1ra"}, {t:"Química 3ra (1.º Nocturno)", c:"c-3ra"}],
+        money: "Liquidó $1,600 en 2 abonos ($600 + $1,000)",
+        bug: null
+      },
+      {
+        status: "Regular", stClass: "st-regular",
+        event: "Aprueba todo 2.º y aprueba Química en 3ra con 8. ¡Sale de Irregular!",
+        chips: [{t:"2.º aprobado ✓", c:"c-ok"}, {t:"Química 3ra: 8 ✓", c:"c-ok"}],
+        money: "Todo liquidado ($0 adeudo)",
+        bug: null
+      },
+      {
+        status: "Regular", stClass: "st-regular",
+        event: "Vuelve a estatus Regular y se reinscribe normal a 3.º Matutino.",
+        chips: [{t:"3.º Matutino completo (1ra)", c:"c-1ra"}],
+        money: "Solo parcialidades normales",
+        bug: null
+      },
+      {
+        status: "Regular", stClass: "st-regular",
+        event: "Aprueba todo 3.º sin problemas.",
+        chips: [{t:"3.º aprobado ✓", c:"c-ok"}],
+        money: "Tetra 3 liquidado",
+        bug: null
+      },
+      {
+        status: "Regular", stClass: "st-regular",
+        event: "Avanza a 4.º completamente regularizada.",
+        chips: [{t:"Avanza a 4.º ✓", c:"c-ok"}],
+        money: "Total extra pagado: $350 + $1,600",
+        bug: null
+      }
+    ]
+  },
+  {
+    id: "mateo",
+    name: "Mateo Villarreal Peña",
+    role: "Historia 4 · Seriación + 2 en 3ra + Empalme + Baja de 1 grupo",
+    steps: [
+      {
+        status: "Regular", stClass: "st-regular",
+        event: "Inicia 1.º Matutino con sus 5 materias.",
+        chips: [{t:"5 materias de 1.º (1ra)", c:"c-1ra"}],
+        money: "4 parcialidades normales",
+        bug: null
+      },
+      {
+        status: "Regular", stClass: "st-regular",
+        event: "Reprueba 2 materias clave con seriación: Cálculo Diferencial (antecesora de Cálculo Integral Y Física I) e Inglés I (antecesora de Inglés II).",
+        chips: [{t:"3 aprobadas ✓", c:"c-ok"}, {t:"Cálculo Dif.: 5", c:"c-fail"}, {t:"Inglés I: 6", c:"c-fail"}],
+        money: "Parcialidades liquidadas",
+        bug: null
+      },
+      {
+        status: "Irregular", stClass: "st-irregular",
+        event: "Paga y presenta ambas 2das ($350 × 2 = $700) y reprueba las dos → ambas se van a 3ra oportunidad.",
+        chips: [{t:"Cálculo Dif. → 3ra", c:"c-fail"}, {t:"Inglés I → 3ra", c:"c-fail"}],
+        money: "Pagó $700 (2 extraordinarios)",
+        bug: null
+      },
+      {
+        status: "Irregular", stClass: "st-irregular",
+        event: "Con 2 en 3ra sigue siendo Irregular. Por SERIACIÓN se le bloquean 3 materias de 2.º (Cálculo Int., Física I e Inglés II); solo lleva Progra II y Admin de 2.º + sus 2 recursadas en 1.º Matutino B (13:00 y 14:00) para evitar empalme.",
+        chips: [{t:"Progra II + Admin (1ra)", c:"c-1ra"}, {t:"Cálculo Dif. + Inglés I (3ra)", c:"c-3ra"}, {t:"🔒 Cálculo Int., Física I, Inglés II", c:"c-lock"}],
+        money: "Parcialidades normales + $3,200 (2 recursamientos)",
+        bug: "En SIIA hoy: Seriación NO bloquea nada (lo metió a las 5 de 2.º incluyendo las seriadas), no avisa empalmes entre grupos y no deja excluir materias del grupo regular."
+      },
+      {
+        status: "Irregular (Baja parcial)", stClass: "st-baja-temp",
+        event: "Se le cruza el trabajo. Con ventana abierta, tramita BAJA CON DERECHO únicamente de su grupo regular (2.º), conservando sus 2 materias recursadas para destrabar la seriación.",
+        chips: [{t:"2.º dado de baja con derecho", c:"c-lock"}, {t:"Cálculo Dif. + Inglés I (3ra)", c:"c-3ra"}],
+        money: "Adeudo al día para tramitar baja",
+        bug: "En SIIA hoy: POST /bajas acepta alcance REGULAR pero solo guarda el registro sin cancelar las materias de 2.º."
+      },
+      {
+        status: "Regular", stClass: "st-regular",
+        event: "Aprueba Cálculo Diferencial e Inglés I en 3ra. Como dio de baja 2.º con derecho, esas materias siguen intactas en 1ra.",
+        chips: [{t:"Cálculo Dif. 3ra ✓", c:"c-ok"}, {t:"Inglés I 3ra ✓", c:"c-ok"}],
+        money: "Liquidó $3,200 de 3ras",
+        bug: null
+      },
+      {
+        status: "Regular", stClass: "st-regular",
+        event: "Ya destrabó toda la seriación → entra a 2.º Matutino (con Gen 2) llevando las 5 materias completas en 1ra como Regular.",
+        chips: [{t:"2.º completo (5 materias en 1ra)", c:"c-1ra"}],
+        money: "Solo parcialidades normales",
+        bug: null
+      },
+      {
+        status: "Regular", stClass: "st-regular",
+        event: "Aprueba todo 2.º sin problemas.",
+        chips: [{t:"2.º aprobado ✓", c:"c-ok"}],
+        money: "Tetra 3 liquidado",
+        bug: null
+      },
+      {
+        status: "Regular", stClass: "st-regular",
+        event: "Pasa limpio a 3.º (un tetra después que su generación original, pero 100% regular).",
+        chips: [{t:"Avanza a 3.º ✓", c:"c-ok"}],
+        money: "Total extra pagado: $700 + $3,200",
+        bug: null
+      }
+    ]
+  },
+  {
+    id: "camila",
+    name: "Camila Herrera Salinas",
+    role: "Historia 5 · Repetidor (3+ reprobadas: sin grupo regular ni mensualidades)",
+    steps: [
+      {
+        status: "Regular", stClass: "st-regular",
+        event: "Inicia 1.º Matutino con sus 5 materias.",
+        chips: [{t:"5 materias de 1.º (1ra)", c:"c-1ra"}],
+        money: "4 parcialidades normales",
+        bug: null
+      },
+      {
+        status: "Regular", stClass: "st-regular",
+        event: "Le va mal en su primer tetra y reprueba 3 materias: Química, Programación I e Inglés I.",
+        chips: [{t:"2 aprobadas ✓", c:"c-ok"}, {t:"Química, Progra I, Inglés I: Reprobadas", c:"c-fail"}],
+        money: "Parcialidades liquidadas",
+        bug: null
+      },
+      {
+        status: "Repetidor", stClass: "st-repetidor",
+        event: "Paga y reprueba las 3 segundas ($350 × 3 = $1,050). Al acumular 3 materias en 3ra, cruza el umbral y pasa automáticamente a REPETIDOR.",
+        chips: [{t:"3 materias → 3ra oportunidad", c:"c-fail"}],
+        money: "Pagó $1,050 (3 extraordinarios)",
+        bug: null
+      },
+      {
+        status: "Repetidor", stClass: "st-repetidor",
+        event: "NO se le permite inscribirse a 2.º Matutino ni paga parcialidades normales. Lleva ÚNICAMENTE sus 3 recursadas (en 1.º Nocturno o grupo SEM-1 compartiendo salón/profe).",
+        chips: [{t:"Química (3ra)", c:"c-3ra"}, {t:"Progra I (3ra)", c:"c-3ra"}, {t:"Inglés I (3ra)", c:"c-3ra"}, {t:"🔒 2.º Regular bloqueado", c:"c-lock"}],
+        money: "Reinscripción + $4,800 ($1,600 × 3), SIN parcialidades normales",
+        bug: "En SIIA hoy: (1) Con 3 reprobadas la trató igual que irregular y la dejó inscribirse a 2.º regular cobrando normal. (2) Crear grupo SEM-1 en el mismo salón/profe dio error 400."
+      },
+      {
+        status: "Repetidor", stClass: "st-repetidor",
+        event: "Enfocada solo en sus 3 materias recursadas; va liquidando sus $4,800.",
+        chips: [{t:"3 recursadas en curso", c:"c-3ra"}],
+        money: "Abonando los $4,800",
+        bug: null
+      },
+      {
+        status: "Regular", stClass: "st-regular",
+        event: "Aprueba las 3 materias en 3ra y liquida todo. ¡Sale de Repetidor!",
+        chips: [{t:"3/3 recursadas aprobadas ✓", c:"c-ok"}],
+        money: "Liquidó $4,800 ($0 adeudo)",
+        bug: null
+      },
+      {
+        status: "Regular", stClass: "st-regular",
+        event: "Regresa como Regular y cursa 2.º Matutino completo con la Generación 2.",
+        chips: [{t:"2.º completo (5 en 1ra)", c:"c-1ra"}],
+        money: "Solo parcialidades normales",
+        bug: null
+      },
+      {
+        status: "Regular", stClass: "st-regular",
+        event: "Aprueba 2.º completo.",
+        chips: [{t:"2.º aprobado ✓", c:"c-ok"}],
+        money: "Tetra 3 liquidado",
+        bug: null
+      },
+      {
+        status: "Regular", stClass: "st-regular",
+        event: "Pasa limpia a 3.º con la Generación 2.",
+        chips: [{t:"Avanza a 3.º ✓", c:"c-ok"}],
+        money: "Total extra pagado: $1,050 + $4,800",
+        bug: null
+      }
+    ]
+  },
+  {
+    id: "andres",
+    name: "Andrés Delgado Cavazos",
+    role: "Historia 6 · Materia no ofertada + Freno por distancia (máx. 1 grado)",
+    steps: [
+      {
+        status: "Regular", stClass: "st-regular",
+        event: "Inicia 1.º Matutino con sus 5 materias.",
+        chips: [{t:"5 materias de 1.º (1ra)", c:"c-1ra"}],
+        money: "4 parcialidades normales",
+        bug: null
+      },
+      {
+        status: "Regular", stClass: "st-regular",
+        event: "Aprueba 4 materias y reprueba solo Dibujo Industrial (sin seriación).",
+        chips: [{t:"4 aprobadas ✓", c:"c-ok"}, {t:"Dibujo Ind.: 5", c:"c-fail"}],
+        money: "Parcialidades liquidadas",
+        bug: null
+      },
+      {
+        status: "Irregular", stClass: "st-irregular",
+        event: "Paga y reprueba la 2da de Dibujo Industrial ($350) → pasa a 3ra.",
+        chips: [{t:"Dibujo Ind. → 3ra", c:"c-fail"}],
+        money: "Pagó $350",
+        bug: null
+      },
+      {
+        status: "Irregular", stClass: "st-irregular",
+        event: "Dibujo Industrial NO se oferta este tetra en ningún grupo. Como solo está a 1 grado de distancia, lleva su 2.º Matutino completo y Dibujo queda pendiente en espera.",
+        chips: [{t:"2.º Matutino (5 en 1ra)", c:"c-1ra"}, {t:"⏳ Dibujo Ind. (3ra, sin oferta)", c:"c-extra"}],
+        money: "Solo parcialidades normales (aún no se cobra la 3ra porque no la cursa)",
+        bug: null
+      },
+      {
+        status: "Irregular", stClass: "st-irregular",
+        event: "Cursa 2.º Matutino sin problemas mientras espera que se vuelva a abrir Dibujo.",
+        chips: [{t:"2.º Matutino en curso", c:"c-1ra"}, {t:"⏳ Dibujo Ind. pendiente", c:"c-extra"}],
+        money: "Parcialidades al corriente",
+        bug: null
+      },
+      {
+        status: "Irregular", stClass: "st-irregular",
+        event: "Aprueba las 5 materias de 2.º con buenas notas, pero sigue debiendo Dibujo Industrial de 1.º.",
+        chips: [{t:"2.º aprobado ✓", c:"c-ok"}, {t:"⚠️ Debe Dibujo Ind. (de 1.º)", c:"c-fail"}],
+        money: "Tetra 2 liquidado",
+        bug: null
+      },
+      {
+        status: "Repetidor (Distancia)", stClass: "st-repetidor",
+        event: "FRENO POR DISTANCIA: aunque ya pasó todo 2.º, NO puede subir a 3.º debiendo una materia de 1.º (2 grados de distancia). Dibujo sí abre en Tetra 3 → lleva SOLO Dibujo en 3ra.",
+        chips: [{t:"Dibujo Ind. (3ra)", c:"c-3ra"}, {t:"🔒 3.º bloqueado por distancia", c:"c-lock"}],
+        money: "Reinscripción + $1,600 (SIN parcialidades normales)",
+        bug: "En SIIA hoy: No existe regla de distancia máxima de 1 grado ni cobro de Repetidor con 1 sola materia."
+      },
+      {
+        status: "Regular", stClass: "st-regular",
+        event: "Aprueba Dibujo Industrial en 3ra con 9 y liquida los $1,600. ¡Por fin quedó limpio!",
+        chips: [{t:"Dibujo Ind. 3ra: 9 ✓", c:"c-ok"}],
+        money: "Liquidó $1,600 ($0 adeudo)",
+        bug: null
+      },
+      {
+        status: "Regular", stClass: "st-regular",
+        event: "Ahora sí: sin materias de 1.º pendientes, avanza normal a 3.º Matutino como Regular.",
+        chips: [{t:"Entra a 3.º Matutino ✓", c:"c-1ra"}],
+        money: "Parcialidades normales",
+        bug: null
+      }
+    ]
+  },
+  {
+    id: "fernanda",
+    name: "Fernanda Castillo Ochoa",
+    role: "Historia 7 · Baja SIN derecho (salta 1ra → 3ra, pierde la 2da sin pagarla)",
+    steps: [
+      {
+        status: "Regular", stClass: "st-regular",
+        event: "Inicia 1.º Matutino normal con sus 5 materias.",
+        chips: [{t:"5 materias de 1.º (1ra)", c:"c-1ra"}],
+        money: "4 parcialidades normales",
+        bug: null
+      },
+      {
+        status: "Regular", stClass: "st-regular",
+        event: "Aprueba las 5 materias de 1.º sin problemas.",
+        chips: [{t:"5/5 aprobadas ✓", c:"c-ok"}],
+        money: "Tetra 1 liquidado",
+        bug: null
+      },
+      {
+        status: "Regular", stClass: "st-regular",
+        event: "Sin extraordinarios. Lista para pasar a 2.º.",
+        chips: [{t:"Limpia para 2.º ✓", c:"c-ok"}],
+        money: "$0 extra",
+        bug: null
+      },
+      {
+        status: "Regular", stClass: "st-regular",
+        event: "Se reinscribe normal a 2.º Matutino (5 materias en 1ra).",
+        chips: [{t:"2.º Matutino (5 en 1ra)", c:"c-1ra"}],
+        money: "Reinscripción + parcialidades",
+        bug: null
+      },
+      {
+        status: "Baja sin derecho", stClass: "st-baja-temp",
+        event: "Le surge un problema familiar DESPUÉS de que cerró la ventana de baja con derecho. Liquida su adeudo y tramita BAJA SIN DERECHO: sus 5 materias de 2.º saltan de golpe de 1ra → 3ra (pierde el derecho a presentar la 2da, pero NO tiene que pagarla).",
+        chips: [{t:"5 materias de 2.º → 3ra (+2 oport.)", c:"c-fail"}],
+        money: "$0 por extras saltados (solo pierde el derecho a la 2da)",
+        bug: "En SIIA hoy: Baja SIN derecho solo guarda el registro; deja la inscripción ACTIVA, NO sube 1ra→3ra y hasta la dejó elegible para 3.º."
+      },
+      {
+        status: "Baja temporal", stClass: "st-baja-temp",
+        event: "No presenta finales de Tetra 2 ni paga extraordinarios saltados; queda fuera ese resto de periodo con sus 5 materias esperando en 3ra.",
+        chips: [{t:"5 materias pendientes en 3ra", c:"c-extra"}],
+        money: "$0 de extraordinarios saltados",
+        bug: null
+      },
+      {
+        status: "Repetidor", stClass: "st-repetidor",
+        event: "Al volver con 5 materias en 3ra (3+), entra como REPETIDOR llevando sus 5 materias de 2.º en 3ra oportunidad (no puede avanzar a 3.º).",
+        chips: [{t:"5 materias de 2.º en 3ra", c:"c-3ra"}, {t:"🔒 3.º bloqueado", c:"c-lock"}],
+        money: "Reinscripción + $8,000 (5 × $1,600), sin parcialidades normales",
+        bug: null
+      },
+      {
+        status: "Regular", stClass: "st-regular",
+        event: "Se pone las pilas, aprueba sus 5 materias de 2.º en 3ra y liquida todo.",
+        chips: [{t:"5/5 de 2.º aprobadas ✓", c:"c-ok"}],
+        money: "Liquidó $8,000 ($0 adeudo)",
+        bug: null
+      },
+      {
+        status: "Regular", stClass: "st-regular",
+        event: "Regresa a Regular y entra por fin a 3.º Matutino. *(Si hubiera metido la baja 1 semana antes, con derecho, habría vuelto en 1ra sin tener que recursar en 3ra.)*",
+        chips: [{t:"Entra a 3.º Regular ✓", c:"c-1ra"}],
+        money: "Costo de haber bajado sin derecho: $8,000 (5 recursamientos en 3ra)",
+        bug: null
+      }
+    ]
+  },
+  {
+    id: "emiliano",
+    name: "Emiliano Rojas Mendoza",
+    role: "Historia 8 · Caída completa hasta 6ta y BAJA DEFINITIVA",
+    steps: [
+      {
+        status: "Regular", stClass: "st-regular",
+        event: "Inicia 1.º Matutino junto con todos los demás.",
+        chips: [{t:"5 materias de 1.º (1ra)", c:"c-1ra"}],
+        money: "4 parcialidades normales",
+        bug: null
+      },
+      {
+        status: "Regular", stClass: "st-regular",
+        event: "Aprueba 4 materias pero reprueba Química General con 6.",
+        chips: [{t:"4 aprobadas ✓", c:"c-ok"}, {t:"Química: 6 (Reprobada)", c:"c-fail"}],
+        money: "Parcialidades liquidadas",
+        bug: null
+      },
+      {
+        status: "Irregular", stClass: "st-irregular",
+        event: "Pide 2da de Química ($350), paga, presenta y reprueba con 5 → Química pasa a 3ra.",
+        chips: [{t:"Química 2da: 5 → va a 3ra", c:"c-fail"}],
+        money: "Pagó $350 (2da)",
+        bug: null
+      },
+      {
+        status: "Irregular", stClass: "st-irregular",
+        event: "Entra como Irregular: lleva 2.º Matutino (1ra) + Química en 3ra en 1.º Nocturno.",
+        chips: [{t:"2.º Matutino (5 en 1ra)", c:"c-1ra"}, {t:"Química (3ra)", c:"c-3ra"}],
+        money: "Parcialidades + $1,600 (3ra)",
+        bug: "En SIIA hoy: No hay pantalla para agregar Química en 3ra junto con su 2.º."
+      },
+      {
+        status: "Irregular", stClass: "st-irregular",
+        event: "Empieza a faltar tanto a Química (3ra) como a Administración (1ra) en 2.º.",
+        chips: [{t:"2.º Matutino (en riesgo Admin)", c:"c-1ra"}, {t:"Química (3ra, en riesgo)", c:"c-3ra"}],
+        money: "Liquidó $1,600 y parcialidades",
+        bug: null
+      },
+      {
+        status: "Zona Roja (5ta)", stClass: "st-zona-roja",
+        event: "Reprueba Química en 3ra (5) → pide 4ta ($450), paga y saca NP → Química sube a 5ta. Además reprueba Admin en 1ra y en 2da ($350) → Admin queda en 3ra.",
+        chips: [{t:"Química 4ta: NP → va a 5ta", c:"c-5ta"}, {t:"Admin 2da: 5 → va a 3ra", c:"c-fail"}],
+        money: "Pagó $450 (4ta) + $350 (2da Admin)",
+        bug: null
+      },
+      {
+        status: "Repetidor (Solo 5ta)", stClass: "st-zona-roja",
+        event: "REGLA DE 5TA: al tener una 5ta pasa a Repetidor y SOLO puede cursar 5tas. Lleva únicamente Química en 5ta ($2,000). Su 3ra de Admin ESPERA y no puede entrar a 3.º.",
+        chips: [{t:"Química (5ta)", c:"c-5ta"}, {t:"⏳ Admin (3ra en espera)", c:"c-extra"}, {t:"🔒 3.º bloqueado", c:"c-lock"}],
+        money: "Reinscripción + $2,000 (5ta), SIN parcialidades normales",
+        bug: "En SIIA hoy: No existe regla de exclusividad de 5ta ni pausa automática de 3ras pendientes."
+      },
+      {
+        status: "Última vida (6ta)", stClass: "st-bloqueado",
+        event: "Intenta meter BAJA SIN DERECHO para evitar reprobar la 5ta → el sistema la PROHÍBE (no se permite baja sin derecho llevando 5ta). Termina el tetra y reprueba Química en 5ta con 6.",
+        chips: [{t:"🚫 Baja sin derecho prohibida", c:"c-lock"}, {t:"Química 5ta: 6 → va a 6ta", c:"c-fail"}],
+        money: "Liquidó $2,000 de 5ta",
+        bug: "En SIIA hoy: No bloquea baja sin derecho cuando el alumno cursa 5ta oportunidad."
+      },
+      {
+        status: "BAJA DEFINITIVA", stClass: "st-baja-def",
+        out: true,
+        event: "Presenta su 6ta y última oportunidad de Química ($600) y reprueba con 5. El sistema aplica BAJA DEFINITIVA automática: queda fuera de la institución y ya NO puede reinscribirse en Tetra 4.",
+        chips: [{t:"Química 6ta: 5 (Reprobada)", c:"c-fail"}, {t:"❌ Fuera de la UNEZ", c:"c-fail"}],
+        money: "Pagó $600 (6ta) · Reinscripción bloqueada permanentemente",
+        bug: "En SIIA hoy: No dispara baja definitiva automática al agotar la 6ta oportunidad."
+      }
+    ]
+  }
+];
+
+let currentStep = 0;
+let playTimer = null;
+
+const timelineEl = document.getElementById("timeline");
+const bannerEl = document.getElementById("stepBanner");
+const gridEl = document.getElementById("studentGrid");
+const filterEl = document.getElementById("studentFilter");
+const btnPrev = document.getElementById("btnPrev");
+const btnNext = document.getElementById("btnNext");
+const btnPlay = document.getElementById("btnPlay");
+const btnBugs = document.getElementById("btnBugs");
+
+// Populate student filter
+STUDENTS.forEach(s => {
+  const opt = document.createElement("option");
+  opt.value = s.id;
+  opt.textContent = s.name;
+  filterEl.appendChild(opt);
+});
+
+function renderTimeline() {
+  timelineEl.innerHTML = STEPS.map((s, idx) => `
+    <button class="step-pill ${idx === currentStep ? 'active' : idx < currentStep ? 'past' : ''}" onclick="goTo(${idx})">
+      <div class="term">${idx + 1}. ${s.term}</div>
+      <div class="label">${s.short}</div>
+    </button>
+  `).join("");
+}
+
+function renderBanner() {
+  const s = STEPS[currentStep];
+  // Count statuses at current step
+  const counts = { regular: 0, irregular: 0, repetidor: 0, alerta: 0 };
+  STUDENTS.forEach(st => {
+    const c = st.steps[currentStep].stClass;
+    if (c === "st-regular") counts.regular++;
+    else if (c === "st-irregular") counts.irregular++;
+    else if (c === "st-repetidor" || c === "st-zona-roja") counts.repetidor++;
+    else counts.alerta++;
+  });
+
+  bannerEl.innerHTML = `
+    <div>
+      <div class="step-meta">
+        <span class="step-badge">Paso ${currentStep + 1} de ${STEPS.length}</span>
+        <span class="step-date">${s.date}</span>
+      </div>
+      <h2>${s.title}</h2>
+      <p>${s.desc}</p>
+    </div>
+    <div class="summary-counters">
+      <div class="counter st-regular">● ${counts.regular} Regulares</div>
+      <div class="counter st-irregular">● ${counts.irregular} Irregulares</div>
+      <div class="counter st-repetidor">● ${counts.repetidor} Repetidores / 5ta</div>
+      ${counts.alerta ? `<div class="counter st-baja-def">● ${counts.alerta} Baja / Bloqueo</div>` : ""}
+    </div>
+  `;
+}
+
+function renderGrid() {
+  const filter = filterEl.value;
+  const list = filter === "all" ? STUDENTS : STUDENTS.filter(s => s.id === filter);
+
+  gridEl.innerHTML = list.map(s => {
+    const cur = s.steps[currentStep];
+    const prev = currentStep > 0 ? s.steps[currentStep - 1] : null;
+    const statusChanged = prev && prev.status !== cur.status;
+    return `
+      <article class="card ${statusChanged ? 'changed' : ''} ${cur.out ? 'out' : ''}" onclick="openJourney('${s.id}')">
+        <div class="card-head">
+          <div>
+            <div class="student-name">${s.name}</div>
+            <div class="student-role">${s.role}</div>
+          </div>
+          <span class="status ${cur.stClass}">${cur.status}</span>
+        </div>
+
+        <div class="event-box">${cur.event}</div>
+
+        <div>
+          <div class="section-lbl">Materias y estatus en este paso</div>
+          <div class="chips">
+            ${cur.chips.map(ch => `<span class="chip ${ch.c}">${ch.t}</span>`).join("")}
+          </div>
+        </div>
+
+        ${cur.bug ? `<div class="siia-bug"><strong>⚠️ En SIIA hoy:</strong> ${cur.bug.replace(/^En SIIA hoy:\s*/i, "")}</div>` : ""}
+
+        <div class="money-row">
+          <span><strong>Pagos:</strong> ${cur.money}</span>
+          <span class="card-hint">Ver historia completa →</span>
+        </div>
+      </article>
+    `;
+  }).join("");
+}
+
+function render() {
+  renderTimeline();
+  renderBanner();
+  renderGrid();
+  btnPrev.disabled = currentStep === 0;
+  btnNext.disabled = currentStep === STEPS.length - 1;
+}
+
+function goTo(idx) {
+  currentStep = Math.max(0, Math.min(STEPS.length - 1, idx));
+  render();
+}
+
+function togglePlay() {
+  if (playTimer) {
+    clearInterval(playTimer);
+    playTimer = null;
+    btnPlay.textContent = "▶ Reproducir";
+    return;
+  }
+  if (currentStep === STEPS.length - 1) currentStep = 0;
+  render();
+  btnPlay.textContent = "⏸ Pausar";
+  playTimer = setInterval(() => {
+    if (currentStep < STEPS.length - 1) {
+      currentStep++;
+      render();
+    } else {
+      togglePlay();
+    }
+  }, 3800);
+}
+
+function openJourney(studentId) {
+  const s = STUDENTS.find(x => x.id === studentId);
+  if (!s) return;
+  document.getElementById("modalTitle").textContent = s.name;
+  document.getElementById("modalSub").textContent = s.role;
+  document.getElementById("modalBody").innerHTML = s.steps.map((st, idx) => `
+    <div class="journey-item ${idx === currentStep ? 'current' : ''}">
+      <div class="journey-step-title">
+        <span>Paso ${idx + 1} · ${STEPS[idx].term} (${STEPS[idx].short})</span>
+        <span class="status ${st.stClass}">${st.status}</span>
+      </div>
+      <div class="journey-text">${st.event}</div>
+      <div class="journey-money"><strong>Pagos:</strong> ${st.money}</div>
+      ${st.bug ? `<div class="siia-bug" style="display:block;margin-top:6px;"><strong>⚠️ SIIA hoy:</strong> ${st.bug.replace(/^En SIIA hoy:\s*/i, "")}</div>` : ""}
+    </div>
+  `).join("");
+  document.getElementById("journeyModal").classList.add("open");
+}
+
+function closeModal(id) {
+  document.getElementById(id).classList.remove("open");
+}
+
+btnPrev.addEventListener("click", () => goTo(currentStep - 1));
+btnNext.addEventListener("click", () => goTo(currentStep + 1));
+btnPlay.addEventListener("click", togglePlay);
+filterEl.addEventListener("change", renderGrid);
+btnBugs.addEventListener("click", () => {
+  document.body.classList.toggle("show-bugs");
+  btnBugs.classList.toggle("active");
+});
+document.getElementById("btnGlossary").addEventListener("click", () => {
+  document.getElementById("glossaryModal").classList.add("open");
+});
+
+document.querySelectorAll(".modal-backdrop").forEach(m => {
+  m.addEventListener("click", e => { if (e.target === m) m.classList.remove("open"); });
+});
+
+document.addEventListener("keydown", e => {
+  if (e.key === "ArrowRight") goTo(currentStep + 1);
+  else if (e.key === "ArrowLeft") goTo(currentStep - 1);
+  else if (e.key === "Escape") {
+    closeModal("journeyModal");
+    closeModal("glossaryModal");
+  }
+});
+
+render();
+</script>
+</body>
+</html>

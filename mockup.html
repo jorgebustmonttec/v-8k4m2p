@@ -1,0 +1,1226 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+<meta name="robots" content="noindex, nofollow" />
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>SIIA — Propuesta Recursamiento</title>
+<style>
+  :root {
+    --bg: #F8F9FA;
+    --surface: #FFFFFF;
+    --subtle: #F3F4F6;
+    --border: #E5E7EB;
+    --border-strong: #D1D5DB;
+    --text: #111827;
+    --text-2: #374151;
+    --muted: #6B7280;
+    --accent: #B91C1C;
+    --black: #18181B;
+    --green-bg: #ECFDF5;
+    --green-bd: #BBF7D0;
+    --green-tx: #065F46;
+    --amber-bg: #FEFCE8;
+    --amber-bd: #FDE68A;
+    --amber-tx: #92400E;
+    --red-bg: #FEF2F2;
+    --red-bd: #FECACA;
+    --red-tx: #991B1B;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 13.5px;
+    line-height: 1.45;
+  }
+  button, select { font-family: inherit; font-size: inherit; }
+  button { cursor: pointer; }
+
+  /* Prototype switcher strip (outside SIIA chrome) */
+  .proto-bar {
+    background: #18181B; color: #E4E4E7; padding: 8px 16px;
+    display: flex; flex-wrap: wrap; align-items: center; gap: 12px;
+    font-size: 12px; position: sticky; top: 0; z-index: 50;
+  }
+  .proto-group { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+  .proto-label { color: #A1A1AA; margin-right: 4px; font-weight: 600; }
+  .proto-btn {
+    background: transparent; color: #D4D4D8; border: 1px solid #3F3F46;
+    border-radius: 5px; padding: 4px 9px; font-size: 12px;
+  }
+  .proto-btn:hover { background: #27272A; color: #FFF; }
+  .proto-btn.active { background: #FFF; color: #18181B; border-color: #FFF; font-weight: 600; }
+  .proto-sep { width: 1px; height: 18px; background: #3F3F46; }
+  .proto-reset {
+    margin-left: auto; background: transparent; color: #A1A1AA;
+    border: 1px solid #3F3F46; border-radius: 5px; padding: 4px 9px; font-size: 12px;
+  }
+  .proto-reset:hover { color: #FFF; border-color: #71717A; }
+
+  /* SIIA Shell */
+  .shell { display: flex; min-height: calc(100vh - 38px); }
+  .sidebar {
+    width: 224px; flex-shrink: 0; background: var(--surface);
+    border-right: 1px solid var(--border); display: flex; flex-direction: column;
+  }
+  .sidebar-head { padding: 16px 18px 14px; border-bottom: 1px solid var(--border); }
+  .sidebar-head h1 { font-size: 16px; font-weight: 700; letter-spacing: -0.01em; }
+  .sidebar-head p { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+  .nav { padding: 10px 8px; flex: 1; }
+  .nav-item {
+    display: block; width: 100%; text-align: left; padding: 8px 12px;
+    border-radius: 6px; border: none; background: transparent;
+    color: var(--text-2); font-size: 13px; margin-bottom: 2px; position: relative;
+  }
+  .nav-item.active { background: var(--subtle); color: var(--text); font-weight: 600; }
+  .nav-item.active::before {
+    content: ""; position: absolute; left: 0; top: 6px; bottom: 6px;
+    width: 3px; background: var(--accent); border-radius: 2px;
+  }
+  .nav-item.muted { color: var(--muted); cursor: default; }
+
+  .sidebar-foot { padding: 12px 16px; border-top: 1px solid var(--border); font-size: 12px; }
+  .sidebar-foot strong { display: block; color: var(--text); font-weight: 600; }
+  .sidebar-foot span { color: var(--muted); }
+
+  /* Main area */
+  .main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+  .topbar {
+    height: 52px; background: var(--surface); border-bottom: 1px solid var(--border);
+    padding: 0 24px; display: flex; align-items: center; justify-content: space-between;
+  }
+  .topbar-title { font-size: 14px; font-weight: 600; }
+  .topbar-user { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--text-2); }
+  .avatar-sm {
+    width: 28px; height: 28px; border-radius: 999px; background: var(--subtle);
+    border: 1px solid var(--border); display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 600; color: var(--text-2);
+  }
+  .content { padding: 20px 28px 40px; max-width: 960px; width: 100%; margin: 0 auto; }
+  .crumb { font-size: 12px; color: var(--muted); margin-bottom: 14px; }
+  .crumb span { color: var(--text); font-weight: 500; }
+
+  /* Cards */
+  .card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 10px; padding: 18px 20px; margin-bottom: 14px;
+  }
+  .card-head {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 12px; margin-bottom: 12px; flex-wrap: wrap;
+  }
+  .card-title { font-size: 14.5px; font-weight: 600; }
+  .card-note { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+
+  /* Student header */
+  .student-head { display: flex; align-items: center; gap: 14px; }
+  .avatar-red {
+    width: 44px; height: 44px; border-radius: 999px; background: var(--accent); color: #FFF;
+    display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px; flex-shrink: 0;
+  }
+  .student-meta { flex: 1; }
+  .student-meta h2 { font-size: 15px; font-weight: 700; }
+  .student-meta p { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+
+  /* Tags */
+  .tag {
+    display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11.5px;
+    font-weight: 600; border: 1px solid var(--border); background: var(--subtle);
+    color: var(--text-2); white-space: nowrap;
+  }
+  .tag-green { background: var(--green-bg); border-color: var(--green-bd); color: var(--green-tx); }
+  .tag-amber { background: var(--amber-bg); border-color: var(--amber-bd); color: var(--amber-tx); }
+  .tag-red { background: var(--red-bg); border-color: var(--red-bd); color: var(--red-tx); }
+
+  /* Alerts */
+  .alert {
+    padding: 11px 14px; border-radius: 8px; border: 1px solid var(--border);
+    font-size: 13px; margin-bottom: 12px;
+  }
+  .alert:last-child { margin-bottom: 0; }
+  .alert strong { display: block; font-weight: 600; margin-bottom: 2px; }
+  .alert-green { background: var(--green-bg); border-color: var(--green-bd); color: var(--green-tx); }
+  .alert-amber { background: var(--amber-bg); border-color: var(--amber-bd); color: var(--amber-tx); }
+  .alert-red { background: var(--red-bg); border-color: var(--red-bd); color: var(--red-tx); }
+  .alert-neutral { background: var(--bg); border-color: var(--border); color: var(--text-2); }
+
+  /* Step pills */
+  .steps { display: flex; gap: 6px; flex-wrap: wrap; margin: 12px 0; }
+  .step-pill {
+    padding: 4px 11px; border-radius: 999px; border: 1px solid var(--border);
+    font-size: 12px; color: var(--muted); background: #FFF;
+  }
+  .step-pill.active { background: var(--black); color: #FFF; border-color: var(--black); font-weight: 500; }
+  .step-pill.done { background: var(--green-bg); color: var(--green-tx); border-color: var(--green-bd); }
+
+  /* Tables */
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th {
+    text-align: left; font-weight: 600; font-size: 12px; color: var(--muted);
+    padding: 8px 10px; border-bottom: 1px solid var(--border);
+  }
+  td { padding: 9px 10px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  tr:last-child td { border-bottom: none; }
+  tr.row-disabled td { color: var(--muted); background: #FAFAFA; }
+  tr.row-conflict td { background: var(--red-bg); }
+  .num { text-align: right; font-variant-numeric: tabular-nums; }
+
+  /* Buttons */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    padding: 7px 14px; border-radius: 7px; font-size: 13px; font-weight: 500;
+    border: 1px solid var(--border-strong); background: var(--surface); color: var(--text);
+  }
+  .btn:hover:not(:disabled) { background: var(--subtle); }
+  .btn-primary { background: var(--black); border-color: var(--black); color: #FFF; }
+  .btn-primary:hover:not(:disabled) { background: #27272A; }
+  .btn-link { background: transparent; border: none; color: var(--accent); padding: 4px 6px; font-weight: 500; }
+  .btn-link:hover { text-decoration: underline; }
+  .btn-sm { padding: 4px 10px; font-size: 12px; }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  .actions-row {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 12px; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border); flex-wrap: wrap;
+  }
+
+  /* Inline picker */
+  .picker {
+    margin-top: 10px; padding: 12px; background: var(--bg);
+    border: 1px solid var(--border); border-radius: 8px;
+  }
+  .picker-head {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 8px; font-size: 12.5px; font-weight: 600;
+  }
+  .opt-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 9px 11px; background: #FFF; border: 1px solid var(--border);
+    border-radius: 7px; margin-bottom: 6px;
+  }
+  .opt-row:last-child { margin-bottom: 0; }
+  .opt-row.selected { border-color: var(--black); }
+  .opt-row.clash { border-color: var(--red-bd); background: #FFF8F8; }
+  .opt-info strong { font-size: 13px; }
+  .opt-info div { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+  /* Compact weekly grid */
+  .grid-week { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+  .day-col {
+    background: var(--bg); border: 1px solid var(--border);
+    border-radius: 7px; padding: 8px; min-height: 92px;
+  }
+  .day-col h4 { font-size: 11.5px; font-weight: 600; color: var(--muted); margin-bottom: 6px; text-transform: uppercase; }
+  .slot {
+    background: #FFF; border: 1px solid var(--border); border-left: 3px solid var(--black);
+    border-radius: 5px; padding: 5px 7px; margin-bottom: 6px; font-size: 11.5px;
+  }
+  .slot:last-child { margin-bottom: 0; }
+  .slot.rec { border-left-color: var(--accent); }
+  .slot.clash { background: var(--red-bg); border-color: var(--red-bd); border-left-color: var(--accent); color: var(--red-tx); }
+  .slot strong { display: block; font-size: 12px; }
+  .slot span { color: var(--muted); font-size: 11px; }
+  .slot.clash span { color: var(--red-tx); }
+
+  /* Controls & helpers */
+  .inline-form { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  select {
+    padding: 6px 10px; border: 1px solid var(--border-strong);
+    border-radius: 6px; background: #FFF; color: var(--text); font-size: 13px;
+  }
+  .check-line { display: flex; align-items: center; gap: 8px; font-size: 13px; margin: 10px 0 4px; }
+  .muted { color: var(--muted); }
+  .small { font-size: 12px; }
+  .mt8 { margin-top: 8px; }
+  .mt12 { margin-top: 12px; }
+  .mb12 { margin-bottom: 12px; }
+
+  .seg { display: inline-flex; border: 1px solid var(--border-strong); border-radius: 7px; overflow: hidden; }
+  .seg button {
+    border: none; background: #FFF; padding: 5px 11px; font-size: 12px;
+    color: var(--text-2); border-right: 1px solid var(--border);
+  }
+  .seg button:last-child { border-right: none; }
+  .seg button.active { background: var(--black); color: #FFF; font-weight: 500; }
+
+  @media (max-width: 820px) {
+    .sidebar { display: none; }
+    .grid-week { grid-template-columns: 1fr; }
+    .content { padding: 14px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="proto-bar">
+  <a href="./index.html" class="proto-btn" style="text-decoration:none">&larr; Menú</a>
+  <div class="proto-sep"></div>
+  <div class="proto-group" id="case-buttons"><span class="proto-label">Caso:</span></div>
+  <div class="proto-sep"></div>
+  <div class="proto-group" id="role-buttons"><span class="proto-label">Portal:</span></div>
+  <button class="proto-reset" id="btn-reset">Reiniciar</button>
+</div>
+
+<div class="shell">
+  <aside class="sidebar">
+    <div class="sidebar-head">
+      <h1>SIIA</h1>
+      <p id="sb-portal">Control Escolar</p>
+    </div>
+    <nav class="nav" id="sb-nav"></nav>
+    <div class="sidebar-foot">
+      <strong id="sb-user">Control Escolar</strong>
+      <span id="sb-role">Operador</span>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <div class="topbar-title" id="tb-title">Portal Control Escolar</div>
+      <div class="topbar-user">
+        <div class="avatar-sm" id="tb-initials">CE</div>
+        <span id="tb-user">Control Escolar</span>
+      </div>
+    </header>
+    <main class="content" id="app"></main>
+  </div>
+</div>
+
+<script>
+const DAYS = ["Lun", "Mar", "Mié", "Jue", "Vie"];
+const WAIT_OPT = { id: "WAIT", group: "Sin oferta / En espera", shift: "-", otherShift: false, prof: "-", days: [], start: "", end: "", seats: "-" };
+
+const CASES = [
+  {
+    id: "sofia",
+    short: "1. Sofía (Regular)",
+    name: "Sofía Reyes Navarro",
+    initials: "SR",
+    matricula: "2021990095",
+    career: "Licenciatura en Administración",
+    period: "2026-2027 · Enero–Abril",
+    status: "Regular",
+    statusTag: "tag-green",
+    regularAllowed: true,
+    prevGroup: "1M1 (Matutino)",
+    regularGroups: [
+      { id: "2M1", label: "2M1 · Matutino (cupo 27/35)", shift: "Matutino", shiftChange: false },
+      { id: "2M2", label: "2M2 · Matutino (cupo 21/35)", shift: "Matutino", shiftChange: false },
+      { id: "2N1", label: "2N1 · Nocturno (cambio de turno · cupo 16/35)", shift: "Nocturno", shiftChange: true },
+    ],
+    regularSubjects: [
+      {
+        id: "s1", code: "ADM-201", name: "Administración II", blockedBy: null,
+        schedules: {
+          "2M1": { days: ["Lun", "Mié"], start: "08:00", end: "10:00" },
+          "2M2": { days: ["Mar", "Jue"], start: "08:00", end: "10:00" },
+          "2N1": { days: ["Lun", "Mié"], start: "18:00", end: "20:00" },
+        }
+      },
+      {
+        id: "s2", code: "CON-201", name: "Contabilidad II", blockedBy: null,
+        schedules: {
+          "2M1": { days: ["Mar", "Jue"], start: "08:00", end: "10:00" },
+          "2M2": { days: ["Lun", "Mié"], start: "08:00", end: "10:00" },
+          "2N1": { days: ["Mar", "Jue"], start: "18:00", end: "20:00" },
+        }
+      },
+      {
+        id: "s3", code: "DER-201", name: "Derecho Mercantil", blockedBy: null,
+        schedules: {
+          "2M1": { days: ["Lun", "Mié"], start: "10:00", end: "12:00" },
+          "2M2": { days: ["Mar", "Jue"], start: "10:00", end: "12:00" },
+          "2N1": { days: ["Lun", "Mié"], start: "20:00", end: "22:00" },
+        }
+      },
+      {
+        id: "s4", code: "ING-201", name: "Inglés II", blockedBy: null,
+        schedules: {
+          "2M1": { days: ["Vie"], start: "08:00", end: "10:00" },
+          "2M2": { days: ["Vie"], start: "10:00", end: "12:00" },
+          "2N1": { days: ["Vie"], start: "18:00", end: "20:00" },
+        }
+      },
+    ],
+    recursar: [],
+    charges: { reinscripcion: 1510, parcialidades: 8200 }
+  },
+  {
+    id: "valeria",
+    short: "2. Valeria (Irregular)",
+    name: "Valeria Morales Cruz",
+    initials: "VM",
+    matricula: "2021990042",
+    career: "Licenciatura en Química",
+    period: "2026-2027 · Enero–Abril",
+    status: "Irregular",
+    statusTag: "tag-amber",
+    regularAllowed: true,
+    prevGroup: "1M1 (Matutino)",
+    regularGroups: [
+      { id: "2M1", label: "2M1 · Matutino (cupo 27/35)", shift: "Matutino", shiftChange: false },
+      { id: "2M2", label: "2M2 · Matutino (cupo 19/35)", shift: "Matutino", shiftChange: false },
+      { id: "2N1", label: "2N1 · Nocturno (cambio de turno · cupo 16/35)", shift: "Nocturno", shiftChange: true },
+    ],
+    regularSubjects: [
+      {
+        id: "r1", code: "CAL-201", name: "Cálculo II", blockedBy: null,
+        schedules: {
+          "2M1": { days: ["Mar", "Jue"], start: "08:00", end: "10:00" },
+          "2M2": { days: ["Lun", "Mié"], start: "10:00", end: "12:00" },
+          "2N1": { days: ["Mar", "Jue"], start: "18:00", end: "20:00" },
+        }
+      },
+      {
+        id: "r2", code: "FIS-201", name: "Física II", blockedBy: null,
+        schedules: {
+          "2M1": { days: ["Lun", "Mié"], start: "08:00", end: "10:00" },
+          "2M2": { days: ["Mar", "Jue"], start: "10:00", end: "12:00" },
+          "2N1": { days: ["Lun", "Mié"], start: "18:00", end: "20:00" },
+        }
+      },
+      {
+        id: "r3", code: "QUI-201", name: "Química Orgánica I", blockedBy: "Química General (QUI-101)",
+        schedules: {
+          "2M1": { days: ["Lun", "Mié"], start: "10:00", end: "12:00" },
+          "2M2": { days: ["Mar", "Jue"], start: "08:00", end: "10:00" },
+          "2N1": { days: ["Lun", "Mié"], start: "20:00", end: "22:00" },
+        }
+      },
+      {
+        id: "r4", code: "EST-201", name: "Estadística Aplicada", blockedBy: null,
+        schedules: {
+          "2M1": { days: ["Mar", "Jue"], start: "10:00", end: "12:00" },
+          "2M2": { days: ["Lun", "Mié"], start: "08:00", end: "10:00" },
+          "2N1": { days: ["Mar", "Jue"], start: "20:00", end: "22:00" },
+        }
+      },
+      {
+        id: "r5", code: "ING-201", name: "Inglés II", blockedBy: null,
+        schedules: {
+          "2M1": { days: ["Vie"], start: "08:00", end: "11:00" },
+          "2M2": { days: ["Vie"], start: "09:00", end: "12:00" },
+          "2N1": { days: ["Vie"], start: "18:00", end: "21:00" },
+        }
+      },
+    ],
+    recursar: [
+      {
+        id: "rec1", code: "QUI-101", name: "Química General", opp: "3ra", cost: 1600, lockedReason: null,
+        options: [
+          { id: "1N1", group: "1N1", shift: "Nocturno", otherShift: true, prof: "Prof. Ramírez", days: ["Lun", "Mié"], start: "18:00", end: "20:00", seats: "18/35" },
+          { id: "1M1", group: "1M1", shift: "Matutino", otherShift: false, prof: "Prof. Morales", days: ["Mar", "Jue"], start: "08:00", end: "10:00", seats: "28/35" },
+          WAIT_OPT,
+        ],
+        defaultOption: null
+      }
+    ],
+    charges: { reinscripcion: 1510, parcialidades: 8200 }
+  },
+  {
+    id: "andres",
+    short: "3. Andrés (Repetidor)",
+    name: "Andrés Vega López",
+    initials: "AV",
+    matricula: "2021990044",
+    career: "Licenciatura en Química",
+    period: "2026-2027 · Enero–Abril",
+    status: "Repetidor",
+    statusTag: "tag-red",
+    regularAllowed: false,
+    regularBlockReason: "Alumno Repetidor (3 materias en 3ra): no puede inscribirse a grado regular, solo puede cursar materias recursadas.",
+    regularGroups: [],
+    regularSubjects: [],
+    recursar: [
+      {
+        id: "a1", code: "MAT-101", name: "Matemáticas I", opp: "3ra", cost: 1600, lockedReason: null,
+        options: [
+          { id: "1M1", group: "1M1", shift: "Matutino", otherShift: false, prof: "Prof. Luna", days: ["Lun", "Mié"], start: "08:00", end: "10:00", seats: "22/35" },
+          { id: "1N1", group: "1N1", shift: "Nocturno", otherShift: true, prof: "Prof. Ríos", days: ["Lun", "Mié"], start: "18:00", end: "20:00", seats: "15/35" },
+          WAIT_OPT,
+        ],
+        defaultOption: null
+      },
+      {
+        id: "a2", code: "ING-101", name: "Inglés I", opp: "3ra", cost: 1600, lockedReason: null,
+        options: [
+          { id: "1M1", group: "1M1", shift: "Matutino", otherShift: false, prof: "Prof. Soto", days: ["Mar", "Jue"], start: "08:00", end: "10:00", seats: "20/35" },
+          { id: "1N1", group: "1N1", shift: "Nocturno", otherShift: true, prof: "Prof. Soto", days: ["Mar", "Jue"], start: "18:00", end: "20:00", seats: "14/35" },
+          WAIT_OPT,
+        ],
+        defaultOption: null
+      },
+      {
+        id: "a3", code: "QUI-101", name: "Química General", opp: "3ra", cost: 1600, lockedReason: null,
+        options: [
+          { id: "1N1", group: "1N1", shift: "Nocturno", otherShift: true, prof: "Prof. Ramírez", days: ["Lun", "Mié"], start: "18:00", end: "20:00", seats: "18/35" },
+          { id: "1M1", group: "1M1", shift: "Matutino", otherShift: false, prof: "Prof. Morales", days: ["Mar", "Jue"], start: "08:00", end: "10:00", seats: "28/35" },
+          WAIT_OPT,
+        ],
+        defaultOption: null
+      }
+    ],
+    charges: { reinscripcion: 1510, parcialidades: 0 }
+  },
+  {
+    id: "camila",
+    short: "4. Camila (Distancia)",
+    name: "Camila Ortiz Ruiz",
+    initials: "CO",
+    matricula: "2020990118",
+    career: "Licenciatura en Administración",
+    period: "2026-2027 · Mayo–Agosto",
+    status: "Repetidor",
+    statusTag: "tag-red",
+    regularAllowed: false,
+    regularBlockReason: "Límite de distancia (máx. 1 grado): debe aprobar Álgebra (ALG-101, 1.º grado) antes de avanzar a 3.º.",
+    regularGroups: [],
+    regularSubjects: [],
+    recursar: [
+      {
+        id: "c1", code: "ALG-101", name: "Álgebra", opp: "3ra", cost: 1600, lockedReason: null,
+        options: [
+          { id: "1N1", group: "1N1", shift: "Nocturno", otherShift: true, prof: "Prof. Delgado", days: ["Mar", "Jue"], start: "18:00", end: "20:00", seats: "16/35" },
+          { id: "1M1", group: "1M1", shift: "Matutino", otherShift: false, prof: "Prof. Delgado", days: ["Lun", "Mié"], start: "08:00", end: "10:00", seats: "24/35" },
+          WAIT_OPT,
+        ],
+        defaultOption: null
+      }
+    ],
+    charges: { reinscripcion: 1510, parcialidades: 0 }
+  },
+  {
+    id: "mateo",
+    short: "5. Mateo (5ta)",
+    name: "Mateo Herrera Díaz",
+    initials: "MH",
+    matricula: "2020990087",
+    career: "Licenciatura en Química",
+    period: "2026-2027 · Mayo–Agosto",
+    status: "Repetidor · 5ta",
+    statusTag: "tag-red",
+    regularAllowed: false,
+    regularBlockReason: "Exclusividad de 5ta oportunidad: este periodo solo puede cursar materias en 5ta. No puede llevar grado regular ni materias en 3ra.",
+    regularGroups: [],
+    regularSubjects: [],
+    recursar: [
+      {
+        id: "m1", code: "QUI-101", name: "Química General", opp: "5ta", cost: 2000, lockedReason: null,
+        options: [
+          { id: "1N1", group: "1N1", shift: "Nocturno", otherShift: true, prof: "Prof. Ramírez", days: ["Lun", "Mié"], start: "18:00", end: "20:00", seats: "18/35" },
+          { id: "1M1", group: "1M1", shift: "Matutino", otherShift: false, prof: "Prof. Morales", days: ["Mar", "Jue"], start: "08:00", end: "10:00", seats: "28/35" },
+          WAIT_OPT,
+        ],
+        defaultOption: null
+      },
+      {
+        id: "m2", code: "ADM-201", name: "Administración", opp: "3ra", cost: 1600,
+        lockedReason: "En espera: debe aprobar primero su materia en 5ta oportunidad.",
+        options: [],
+        defaultOption: null
+      }
+    ],
+    bajasTest: true,
+    charges: { reinscripcion: 1510, parcialidades: 0 }
+  },
+  {
+    id: "emiliano",
+    short: "6. Emiliano (Baja 6ta)",
+    name: "Emiliano Cruz Pérez",
+    initials: "EC",
+    matricula: "2019990031",
+    career: "Licenciatura en Química",
+    period: "2026-2027 · Septiembre–Diciembre",
+    status: "Baja definitiva",
+    statusTag: "tag-red",
+    bajaDefinitiva: true,
+    bajaReason: "Baja definitiva académica por agotar las 6 oportunidades en Química General (QUI-101). Calificación en 6ta: 5.",
+    regularAllowed: false,
+    regularGroups: [],
+    regularSubjects: [],
+    recursar: [],
+    charges: { reinscripcion: 0, parcialidades: 0 }
+  }
+];
+
+const ROLES = [
+  { id: "ce", label: "Control Escolar", portal: "Portal Control Escolar", user: "Isabel Rodríguez", role: "Control Escolar", initials: "IR",
+    nav: ["Inicio", "Aspirantes", "Alumnos", "Reinscripciones", "Extraordinarios", "Bajas", "Grupos y horarios"], activeNav: "Reinscripciones" },
+  { id: "student", label: "Alumno", portal: "Portal del Alumno", user: "", role: "Alumno", initials: "",
+    nav: ["Reinscripción", "Mis Cursos", "Becas", "Mis pagos", "Documentos", "Mi título"], activeNav: "Reinscripción" },
+  { id: "prof", label: "Profesor", portal: "Portal Profesor", user: "Prof. Ramírez", role: "Docente", initials: "PR",
+    nav: ["Inicio", "Mis materias", "Listas y calificaciones", "Extraordinarios"], activeNav: "Listas y calificaciones" },
+];
+
+let state = {};
+function initState() {
+  state = {
+    caseId: "sofia",
+    roleId: "student",
+    openPickerId: null,
+    selectedRegular: {},
+    regGroup: {},
+    shiftConsent: {},
+    allowClash: {},
+    selectedRec: {},
+    confirmed: {},
+    downloaded: {},
+    bajaResult: null,
+    profFilter: "ALL",
+  };
+  for (const c of CASES) {
+    state.selectedRegular[c.id] = {};
+    for (const s of c.regularSubjects) state.selectedRegular[c.id][s.id] = !s.blockedBy;
+    state.regGroup[c.id] = "";
+    state.shiftConsent[c.id] = false;
+    state.allowClash[c.id] = false;
+    state.selectedRec[c.id] = {};
+    for (const r of c.recursar) state.selectedRec[c.id][r.id] = r.defaultOption;
+  }
+}
+initState();
+
+const currentCase = () => CASES.find(c => c.id === state.caseId);
+const currentRole = () => ROLES.find(r => r.id === state.roleId);
+const fmtMoney = n => "$" + n.toLocaleString("es-MX");
+
+function getAvailableRegularGroups(c) {
+  return c.regularGroups || [];
+}
+
+function getSelectedRegularGroupMeta(c) {
+  const grpId = state.regGroup[c.id];
+  if (!grpId) return null;
+  return getAvailableRegularGroups(c).find(g => g.id === grpId) || null;
+}
+
+function getAssignedSlots(c) {
+  const slots = [];
+  const grp = getSelectedRegularGroupMeta(c);
+  if (c.regularAllowed && grp) {
+    for (const s of c.regularSubjects) {
+      if (state.selectedRegular[c.id][s.id] && !s.blockedBy) {
+        const sc = s.schedules[grp.id];
+        if (sc) {
+          for (const d of sc.days) {
+            slots.push({ day: d, start: sc.start, end: sc.end, name: s.name, code: s.code, group: grp.id, opp: "1ra", isRec: false });
+          }
+        }
+      }
+    }
+  }
+  for (const r of c.recursar) {
+    if (r.lockedReason) continue;
+    const opt = r.options.find(o => o.id === state.selectedRec[c.id][r.id]);
+    if (opt && opt.days.length) {
+      for (const d of opt.days) {
+        slots.push({ day: d, start: opt.start, end: opt.end, name: r.name, code: r.code, group: opt.group, opp: r.opp, isRec: true });
+      }
+    }
+  }
+  return slots;
+}
+
+function findConflicts(slots) {
+  const clashes = [];
+  const clashKeys = new Set();
+  for (let i = 0; i < slots.length; i++) {
+    for (let j = i + 1; j < slots.length; j++) {
+      const a = slots[i], b = slots[j];
+      if (a.day === b.day && a.start < b.end && b.start < a.end) {
+        clashes.push({ day: a.day, time: `${a.start}–${a.end}`, a, b });
+        clashKeys.add(`${a.day}|${a.code}|${a.group}`);
+        clashKeys.add(`${b.day}|${b.code}|${b.group}`);
+      }
+    }
+  }
+  return { clashes, clashKeys };
+}
+
+function getPaymentLines(c, isPreview) {
+  const lines = [];
+  if (c.bajaDefinitiva) return { lines, total: 0 };
+  if (c.charges.reinscripcion > 0) {
+    lines.push({ label: "Reinscripción tetramestral", amount: c.charges.reinscripcion });
+  }
+  if (c.regularAllowed && c.charges.parcialidades > 0) {
+    lines.push({ label: "Parcialidades del periodo (grupo regular)", amount: c.charges.parcialidades });
+  } else {
+    lines.push({ label: "Parcialidades normales (no aplica a Repetidor)", amount: 0, muted: true });
+  }
+  for (const r of c.recursar) {
+    if (r.lockedReason) continue;
+    const optId = state.selectedRec[c.id][r.id];
+    if (isPreview || optId !== "WAIT") {
+      lines.push({ label: `Recursamiento ${r.opp} — ${r.name}`, amount: r.cost });
+    }
+  }
+  return { lines, total: lines.reduce((acc, l) => acc + l.amount, 0) };
+}
+
+function renderProtoBar() {
+  const cb = document.getElementById("case-buttons");
+  cb.innerHTML = `<span class="proto-label">Caso:</span>` + CASES.map(c =>
+    `<button class="proto-btn ${state.caseId === c.id ? "active" : ""}" data-case="${c.id}">${c.short}</button>`
+  ).join("");
+  cb.querySelectorAll("button").forEach(b => b.onclick = () => {
+    state.caseId = b.dataset.case;
+    state.openPickerId = null;
+    state.bajaResult = null;
+    render();
+  });
+
+  const rb = document.getElementById("role-buttons");
+  rb.innerHTML = `<span class="proto-label">Portal:</span>` + ROLES.map(r =>
+    `<button class="proto-btn ${state.roleId === r.id ? "active" : ""}" data-role="${r.id}">${r.label}</button>`
+  ).join("");
+  rb.querySelectorAll("button").forEach(b => b.onclick = () => {
+    state.roleId = b.dataset.role;
+    render();
+  });
+
+  document.getElementById("btn-reset").onclick = () => {
+    const keepCase = state.caseId, keepRole = state.roleId;
+    initState();
+    state.caseId = keepCase;
+    state.roleId = keepRole;
+    render();
+  };
+}
+
+function renderChrome() {
+  const r = currentRole();
+  const c = currentCase();
+  const userName = r.id === "student" ? c.name : r.user;
+  const initials = r.id === "student" ? c.initials : r.initials;
+
+  document.getElementById("sb-portal").textContent = r.portal;
+  document.getElementById("sb-user").textContent = userName;
+  document.getElementById("sb-role").textContent = r.role;
+  document.getElementById("tb-title").textContent = r.portal;
+  document.getElementById("tb-user").textContent = userName;
+  document.getElementById("tb-initials").textContent = initials;
+
+  document.getElementById("sb-nav").innerHTML = r.nav.map(item =>
+    `<button class="nav-item ${item === r.activeNav ? "active" : "muted"}">${item}</button>`
+  ).join("");
+}
+
+function renderScheduleGrid(slots, clashKeys) {
+  return `<div class="grid-week">${DAYS.map(day => {
+    const daySlots = slots.filter(s => s.day === day).sort((a, b) => a.start.localeCompare(b.start));
+    return `<div class="day-col">
+      <h4>${day}</h4>
+      ${daySlots.length ? daySlots.map(s => {
+        const isClash = clashKeys.has(`${s.day}|${s.code}|${s.group}`);
+        return `<div class="slot ${s.isRec ? "rec" : ""} ${isClash ? "clash" : ""}">
+          <strong>${s.name}</strong>
+          <span>${s.start}–${s.end} · ${s.group} · ${s.opp}</span>
+        </div>`;
+      }).join("") : `<div class="muted small">Sin clase</div>`}
+    </div>`;
+  }).join("")}</div>`;
+}
+
+function renderControlEscolar(c) {
+  const slots = getAssignedSlots(c);
+  const { clashes, clashKeys } = findConflicts(slots);
+  const pay = getPaymentLines(c, false);
+  const isConfirmed = !!state.confirmed[c.id];
+  const availGroups = getAvailableRegularGroups(c);
+  const selGrp = getSelectedRegularGroupMeta(c);
+
+  let html = `<div class="crumb">Control Escolar / <span>Reinscripciones</span></div>`;
+
+  // Student header card
+  html += `
+    <div class="card">
+      <div class="student-head">
+        <div class="avatar-red">${c.initials}</div>
+        <div class="student-meta">
+          <h2>${c.name}</h2>
+          <p>${c.matricula} · ${c.career} · ${c.period}</p>
+        </div>
+        <span class="tag ${c.statusTag}">${c.status}</span>
+      </div>
+    </div>`;
+
+  if (c.bajaDefinitiva) {
+    html += `
+      <div class="card">
+        <div class="alert alert-red">
+          <strong>Reinscripción bloqueada</strong>
+          ${c.bajaReason}
+        </div>
+        <div class="actions-row">
+          <span class="muted small">Elegibilidad: no elegible</span>
+          <button class="btn btn-primary" disabled>Confirmar carga</button>
+        </div>
+      </div>`;
+    return html;
+  }
+
+  // Card 1: Regular subjects (decoupled from group)
+  html += `<div class="card">`;
+  if (!c.regularAllowed) {
+    html += `
+      <div class="card-head">
+        <div class="card-title">1. Materias de grado regular — calculadas del plan</div>
+      </div>
+      <div class="alert alert-red">${c.regularBlockReason}</div>`;
+  } else {
+    const groupSelectHtml = `
+      <div class="inline-form">
+        <label class="small muted" for="reg-group-sel">Grupo:</label>
+        <select id="reg-group-sel">
+          <option value="">-- Seleccionar grupo --</option>
+          ${availGroups.map(g => `<option value="${g.id}" ${state.regGroup[c.id] === g.id ? "selected" : ""}>${g.label}</option>`).join("")}
+        </select>
+      </div>`;
+
+    html += `
+      <div class="card-head">
+        <div>
+          <div class="card-title">1. Materias de grado regular — calculadas del plan</div>
+          <div class="card-note">Grupo anterior: ${c.prevGroup}</div>
+        </div>
+        ${groupSelectHtml}
+      </div>`;
+
+    if (selGrp && selGrp.shiftChange) {
+      html += `
+        <label class="check-line mb12">
+          <input type="checkbox" id="shift-consent" ${state.shiftConsent[c.id] ? "checked" : ""} />
+          Se confirmó el cambio de turno con la alumna
+        </label>`;
+    }
+
+    html += `
+      <table>
+        <thead>
+          <tr><th style="width:36px"></th><th>Clave</th><th>Materia</th><th>Horario</th><th>Estado</th></tr>
+        </thead>
+        <tbody>
+          ${c.regularSubjects.map(s => {
+            const checked = !!state.selectedRegular[c.id][s.id];
+            const blocked = !!s.blockedBy;
+            const sc = selGrp ? s.schedules[selGrp.id] : null;
+            const isRowClash = checked && !blocked && sc && sc.days.some(d => clashKeys.has(`${d}|${s.code}|${selGrp.id}`));
+            let schedText = `<span class="muted">—</span>`;
+            if (!blocked && checked) {
+              schedText = sc ? `${sc.days.join("/")} ${sc.start}–${sc.end} · ${selGrp.id}` : `<span class="muted">Pendiente de grupo</span>`;
+            }
+            return `<tr class="${blocked ? "row-disabled" : ""} ${isRowClash ? "row-conflict" : ""}">
+              <td><input type="checkbox" data-reg="${s.id}" ${checked ? "checked" : ""} ${blocked ? "disabled" : ""} /></td>
+              <td>${s.code}</td>
+              <td>${s.name}</td>
+              <td>${schedText}</td>
+              <td>${blocked
+                ? `<span class="tag tag-red">Seriación: requiere ${s.blockedBy}</span>`
+                : (checked ? `<span class="tag">1ra</span>` : `<span class="muted small">Excluida</span>`)}</td>
+            </tr>`;
+          }).join("")}
+        </tbody>
+      </table>`;
+  }
+  html += `</div>`;
+
+  // Card 2: Materias a recursar
+  if (c.recursar.length > 0) {
+    html += `
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">2. Materias a recursar — calculadas del historial</div>
+        </div>
+        <table>
+          <thead>
+            <tr><th>Materia</th><th>Oportunidad</th><th>Grupo asignado</th><th>Horario</th><th></th></tr>
+          </thead>
+          <tbody>
+            ${c.recursar.map(r => {
+              const opt = r.options.find(o => o.id === state.selectedRec[c.id][r.id]);
+              const isRowClash = opt && opt.days.some(d => clashKeys.has(`${d}|${r.code}|${opt.group}`));
+              return `<tr class="${r.lockedReason ? "row-disabled" : ""} ${isRowClash ? "row-conflict" : ""}">
+                <td><strong>${r.name}</strong> <span class="muted small">${r.code}</span></td>
+                <td><span class="tag ${r.opp === "5ta" ? "tag-red" : "tag-amber"}">${r.opp}</span></td>
+                <td>${r.lockedReason
+                  ? `<span class="muted small">${r.lockedReason}</span>`
+                  : (opt ? `${opt.group}${opt.shift !== "-" ? ` (${opt.shift})` : ""}` : `<span class="muted">Sin asignar</span>`)}</td>
+                <td>${opt && opt.days.length ? `${opt.days.join("/")} ${opt.start}–${opt.end}` : "—"}</td>
+                <td class="num">${r.lockedReason ? "" :
+                  `<button class="btn btn-sm" data-open-picker="${r.id}">${opt ? "Cambiar" : "Elegir grupo"}</button>`}</td>
+              </tr>`;
+            }).join("")}
+          </tbody>
+        </table>`;
+
+    if (state.openPickerId) {
+      const r = c.recursar.find(x => x.id === state.openPickerId);
+      if (r) {
+        html += `
+          <div class="picker">
+            <div class="picker-head">
+              <span>Oferta disponible para ${r.name} (${r.opp}) — otro turno primero</span>
+              <button class="btn-link small" id="close-picker">Cerrar</button>
+            </div>
+            ${r.options.map(o => {
+              const sel = state.selectedRec[c.id][r.id] === o.id;
+              const testSlots = getAssignedSlots(c).filter(s => !(s.isRec && s.code === r.code));
+              for (const d of o.days) testSlots.push({ day: d, start: o.start, end: o.end, name: r.name, code: r.code, group: o.group, opp: r.opp, isRec: true });
+              const previewClash = findConflicts(testSlots).clashes.find(cl => cl.a.code === r.code || cl.b.code === r.code);
+              return `<div class="opt-row ${sel ? "selected" : ""} ${previewClash ? "clash" : ""}">
+                <div class="opt-info">
+                  <strong>${o.group}</strong> ${o.shift !== "-" ? `· ${o.shift}` : ""} ${o.otherShift ? `<span class="tag">Otro turno</span>` : ""}
+                  <div>${o.days.length ? `${o.days.join("/")} ${o.start}–${o.end} · ${o.prof} · Cupo ${o.seats}` : "Queda pendiente para el siguiente periodo"}</div>
+                  ${previewClash ? `<div style="color:var(--red-tx);margin-top:3px">Empalme: ${previewClash.day} ${previewClash.time} con ${previewClash.a.code === r.code ? previewClash.b.name : previewClash.a.name}</div>` : ""}
+                </div>
+                <button class="btn btn-sm ${sel ? "btn-primary" : ""}" data-pick-rec="${r.id}" data-pick-opt="${o.id}">${sel ? "Seleccionado" : "Elegir"}</button>
+              </div>`;
+            }).join("")}
+          </div>`;
+      }
+    }
+    html += `</div>`;
+  }
+
+  // Mateo Bajas quick test
+  if (c.bajasTest) {
+    html += `
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">Regla relacionada: Bajas con materia en 5ta</div>
+          <div class="inline-form">
+            <button class="btn btn-sm" id="baja-con">Probar baja con derecho</button>
+            <button class="btn btn-sm" id="baja-sin">Probar baja sin derecho</button>
+          </div>
+        </div>
+        ${state.bajaResult === "con" ? `<div class="alert alert-green">Permitida dentro de ventana. Cancela la carga y mantiene la oportunidad en 5ta.</div>` : ""}
+        ${state.bajaResult === "sin" ? `<div class="alert alert-red">Bloqueada: no se permite baja sin derecho mientras exista una materia activa en 5ta oportunidad.</div>` : ""}
+      </div>`;
+  }
+
+  // Validation gates for Confirmar carga
+  const checkedRegCount = c.regularAllowed
+    ? c.regularSubjects.filter(s => !s.blockedBy && state.selectedRegular[c.id][s.id]).length
+    : 0;
+  const needsRegGroup = c.regularAllowed && checkedRegCount > 0 && !selGrp;
+  const activeRecs = c.recursar.filter(r => !r.lockedReason);
+  const missingRecGroup = activeRecs.some(r => !state.selectedRec[c.id][r.id]);
+  const missingConsent = !!(selGrp && selGrp.shiftChange && !state.shiftConsent[c.id]);
+  const hasWaitRec = activeRecs.some(r => state.selectedRec[c.id][r.id] === "WAIT");
+  const hasAnyLoad = slots.length > 0 || hasWaitRec;
+  const unresolvedClash = clashes.length > 0 && !state.allowClash[c.id];
+  const canConfirm = hasAnyLoad && !needsRegGroup && !missingRecGroup && !unresolvedClash && !missingConsent;
+
+  let confirmHint = "Listo para confirmar.";
+  if (unresolvedClash) confirmHint = "Resuelve el empalme o autorízalo para confirmar.";
+  else if (needsRegGroup || missingRecGroup) confirmHint = "Selecciona grupo para las materias antes de confirmar.";
+  else if (missingConsent) confirmHint = "Confirma el cambio de turno con la alumna antes de confirmar.";
+  else if (!hasAnyLoad) confirmHint = "Selecciona al menos una materia para confirmar.";
+
+  html += `
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title">${c.recursar.length ? "3" : "2"}. Horario y resumen de pago</div>
+      </div>
+
+      ${clashes.length > 0 ? `
+        <div class="alert alert-red">
+          <strong>Empalme de horario detectado</strong>
+          ${clashes.map(cl => `${cl.day} ${cl.time}: ${cl.a.name} (${cl.a.group}) choca con ${cl.b.name} (${cl.b.group}).`).join("<br/>")}
+          <label class="check-line" style="margin-top:8px;color:var(--red-tx);font-weight:500">
+            <input type="checkbox" id="allow-clash" ${state.allowClash[c.id] ? "checked" : ""} />
+            Sí, acepto autorizar la carga con este empalme de horario
+          </label>
+        </div>` : ""}
+
+      ${slots.length > 0
+        ? renderScheduleGrid(slots, clashKeys)
+        : `<div class="alert alert-neutral">Horario pendiente: selecciona grupo arriba para visualizar la distribución semanal y validar empalmes.</div>`}
+
+      <div class="mt12">
+        <table>
+          <thead><tr><th>Concepto</th><th class="num">Monto</th></tr></thead>
+          <tbody>
+            ${pay.lines.map(l => `<tr class="${l.muted ? "row-disabled" : ""}"><td>${l.label}</td><td class="num">${fmtMoney(l.amount)}</td></tr>`).join("")}
+            <tr><td><strong>Total estimado</strong></td><td class="num"><strong>${fmtMoney(pay.total)}</strong></td></tr>
+          </tbody>
+        </table>
+        ${c.recursar.length ? `<p class="muted small mt8">Los recursamientos (3ra/5ta) se pueden liquidar en abonos parciales en Ventanilla antes del cierre del periodo.</p>` : ""}
+      </div>
+
+      ${isConfirmed ? `<div class="alert alert-green mt12"><strong>Carga confirmada</strong>La carga quedó guardada y liberada en el portal del alumno para pago.</div>` : ""}
+
+      <div class="actions-row">
+        <span class="muted small">${confirmHint}</span>
+        <button class="btn btn-primary" id="btn-confirm" ${canConfirm ? "" : "disabled"}>${isConfirmed ? "Actualizar carga" : "Confirmar carga"}</button>
+      </div>
+    </div>`;
+
+  return html;
+}
+
+function renderStudent(c) {
+  const isConfirmed = !!state.confirmed[c.id];
+  const slots = getAssignedSlots(c);
+  const { clashes } = findConflicts(slots);
+  const pay = getPaymentLines(c, !isConfirmed);
+  const selGrp = getSelectedRegularGroupMeta(c);
+
+  // Build rows: preview from plan/historial before CE confirms; assigned groups/schedules after CE confirms
+  const rows = [];
+  if (c.regularAllowed) {
+    for (const s of c.regularSubjects) {
+      if (s.blockedBy) continue;
+      if (isConfirmed && !state.selectedRegular[c.id][s.id]) continue;
+      const sc = isConfirmed && selGrp ? s.schedules[selGrp.id] : null;
+      rows.push({
+        name: s.name,
+        code: s.code,
+        group: isConfirmed && selGrp ? selGrp.id : null,
+        schedule: sc ? `${sc.days.join("/")} ${sc.start}–${sc.end}` : null,
+        opp: "1ra"
+      });
+    }
+  }
+  for (const r of c.recursar) {
+    if (r.lockedReason) continue;
+    const opt = isConfirmed ? r.options.find(o => o.id === state.selectedRec[c.id][r.id]) : null;
+    rows.push({
+      name: r.name,
+      code: r.code,
+      group: isConfirmed && opt ? opt.group : null,
+      schedule: isConfirmed && opt ? (opt.days.length ? `${opt.days.join("/")} ${opt.start}–${opt.end}` : "—") : null,
+      opp: r.opp
+    });
+  }
+
+  let html = `<div class="crumb">Alumno / <span>Reinscripción</span></div>`;
+
+  html += `
+    <div class="card">
+      <div class="student-head">
+        <div class="avatar-red">${c.initials}</div>
+        <div class="student-meta">
+          <h2>${c.name}</h2>
+          <p>${c.matricula} · ${c.career}</p>
+        </div>
+        <span class="tag ${c.statusTag}">${c.status}</span>
+      </div>
+    </div>`;
+
+  html += `<div class="card">
+    <div class="card-title">Reinscripción</div>
+    <p class="card-note">${c.period}</p>`;
+
+  if (c.bajaDefinitiva) {
+    html += `<div class="alert alert-red mt12"><strong>Baja definitiva</strong>${c.bajaReason}</div></div>`;
+    return html;
+  }
+
+  if (isConfirmed) {
+    html += `<div class="alert alert-green mt12"><strong>Carga confirmada por Control Escolar</strong>Ya puedes descargar tu formato de pago.</div>`;
+  } else {
+    html += `<div class="alert alert-amber mt12"><strong>Vista previa de materias</strong>Estas son las materias que te corresponden según tu historial. Pasa a Control Escolar para que te asignen grupo y horario.</div>`;
+  }
+
+  html += `
+    <div class="steps">
+      <span class="step-pill done">Contacto</span>
+      <span class="step-pill ${isConfirmed ? "done" : "active"}">Carga</span>
+      <span class="step-pill ${isConfirmed ? "active" : ""}">Formato</span>
+      <span class="step-pill">Comprobante</span>
+      <span class="step-pill">Validado</span>
+    </div>`;
+
+  if (!c.regularAllowed) {
+    html += `<div class="alert alert-neutral">${c.regularBlockReason}</div>`;
+  }
+
+  html += `
+    <div class="mt12">
+      <div class="card-title" style="font-size:13.5px;margin-bottom:8px">${isConfirmed ? "Carga horaria confirmada" : "Materias calculadas del plan e historial"}</div>
+      ${rows.length ? `
+        <table>
+          <thead><tr><th>Materia</th><th>Grupo</th><th>Horario</th><th>Oportunidad</th></tr></thead>
+          <tbody>
+            ${rows.map(r => `<tr>
+              <td>${r.name} <span class="muted small">${r.code}</span></td>
+              <td>${r.group ? r.group : `<span class="muted">Por asignar en CE</span>`}</td>
+              <td>${r.schedule ? r.schedule : `<span class="muted">Por asignar en CE</span>`}</td>
+              <td><span class="tag ${r.opp === "1ra" ? "" : (r.opp === "5ta" ? "tag-red" : "tag-amber")}">${r.opp}</span></td>
+            </tr>`).join("")}
+          </tbody>
+        </table>` : `<p class="muted">Sin materias elegibles en este periodo.</p>`}
+    </div>`;
+
+  if (c.regularSubjects.some(s => s.blockedBy)) {
+    const b = c.regularSubjects.filter(s => s.blockedBy).map(s => `${s.name} (requiere ${s.blockedBy})`).join(", ");
+    html += `<p class="muted small mt8">Excluida por seriación: ${b}.</p>`;
+  }
+  if (c.recursar.some(r => r.lockedReason)) {
+    const l = c.recursar.filter(r => r.lockedReason).map(r => `${r.name} (${r.lockedReason})`).join(" ");
+    html += `<p class="muted small mt8">En espera: ${l}</p>`;
+  }
+
+  html += `
+    <div class="mt12" style="padding-top:14px;border-top:1px solid var(--border)">
+      <div class="card-title" style="font-size:13.5px;margin-bottom:8px">${isConfirmed ? "Formato de pago" : "Resumen estimado de pago"}</div>
+      <table>
+        <thead><tr><th>Concepto</th><th class="num">Monto</th></tr></thead>
+        <tbody>
+          ${pay.lines.map(l => `<tr class="${l.muted ? "row-disabled" : ""}"><td>${l.label}</td><td class="num">${fmtMoney(l.amount)}</td></tr>`).join("")}
+          <tr><td><strong>${isConfirmed ? "Total a pagar" : "Total estimado"}</strong></td><td class="num"><strong>${fmtMoney(pay.total)}</strong></td></tr>
+        </tbody>
+      </table>
+      <div class="actions-row">
+        <span class="muted small">${isConfirmed ? "Folio liberado para ventanilla o pago en línea." : "Disponible cuando Control Escolar confirme tu grupo y horario."}</span>
+        <button class="btn ${isConfirmed ? "btn-primary" : ""}" id="btn-download" ${isConfirmed && (clashes.length === 0 || state.allowClash[c.id]) ? "" : "disabled"}>Descargar formato de pago</button>
+      </div>
+      ${state.downloaded[c.id] && isConfirmed ? `<div class="alert alert-green mt8">Formato de pago generado para ${c.name} (${fmtMoney(pay.total)}).</div>` : ""}
+    </div>
+  </div>`;
+
+  return html;
+}
+
+function renderProfesor() {
+  const roster = [
+    { mat: "2022990001", name: "Ana Paula Mendoza", origin: "1N1 (Regular)", opp: "1ra" },
+    { mat: "2022990002", name: "Carlos Eduardo Gil", origin: "1N1 (Regular)", opp: "1ra" },
+    { mat: "2022990003", name: "Fernanda Solís Luna", origin: "1N1 (Regular)", opp: "1ra" },
+    { mat: "2021990042", name: "Valeria Morales Cruz", origin: "2M1 (Irregular)", opp: "3ra" },
+    { mat: "2021990044", name: "Andrés Vega López", origin: "Repetidor", opp: "3ra" },
+    { mat: "2020990087", name: "Mateo Herrera Díaz", origin: "Repetidor", opp: "5ta" },
+  ];
+  const filtered = state.profFilter === "ALL" ? roster : roster.filter(r => r.opp === state.profFilter);
+
+  return `
+    <div class="crumb">Profesor / <span>Listas y calificaciones</span></div>
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <div class="card-title">1N1 — Química General (QUI-101)</div>
+          <div class="card-note">Nocturno · Lun/Mié 18:00–20:00 · Cupo ocupado: 18/35</div>
+        </div>
+        <div class="seg">
+          ${["ALL", "1ra", "3ra", "5ta"].map(f =>
+            `<button class="${state.profFilter === f ? "active" : ""}" data-pfilter="${f}">${f === "ALL" ? "Todos" : f}</button>`
+          ).join("")}
+        </div>
+      </div>
+
+      <table>
+        <thead>
+          <tr><th>Matrícula</th><th>Alumno</th><th>Origen</th><th>Oportunidad</th><th class="num">Calificación final</th></tr>
+        </thead>
+        <tbody>
+          ${filtered.map(r => `<tr>
+            <td>${r.mat}</td>
+            <td>${r.name}</td>
+            <td class="muted">${r.origin}</td>
+            <td><span class="tag ${r.opp === "1ra" ? "" : (r.opp === "5ta" ? "tag-red" : "tag-amber")}">${r.opp}</span></td>
+            <td class="num"><span class="muted">Pendiente</span></td>
+          </tr>`).join("")}
+        </tbody>
+      </table>
+
+      <p class="muted small mt12">Lista única del salón (sin grupos fantasma). Los alumnos irregulares no se cuentan doble en la matrícula de la carrera.</p>
+    </div>`;
+}
+
+function bindEvents(c) {
+  document.querySelectorAll("[data-reg]").forEach(inp => {
+    inp.onchange = () => {
+      state.selectedRegular[c.id][inp.dataset.reg] = inp.checked;
+      state.confirmed[c.id] = false;
+      state.downloaded[c.id] = false;
+      render();
+    };
+  });
+
+  const regSel = document.getElementById("reg-group-sel");
+  if (regSel) {
+    regSel.onchange = () => {
+      state.regGroup[c.id] = regSel.value;
+      state.shiftConsent[c.id] = false;
+      state.allowClash[c.id] = false;
+      state.confirmed[c.id] = false;
+      state.downloaded[c.id] = false;
+      render();
+    };
+  }
+
+  const acBox = document.getElementById("allow-clash");
+  if (acBox) {
+    acBox.onchange = () => {
+      state.allowClash[c.id] = acBox.checked;
+      if (!acBox.checked) state.confirmed[c.id] = false;
+      render();
+    };
+  }
+
+  const scBox = document.getElementById("shift-consent");
+  if (scBox) {
+    scBox.onchange = () => {
+      state.shiftConsent[c.id] = scBox.checked;
+      if (!scBox.checked) state.confirmed[c.id] = false;
+      render();
+    };
+  }
+
+  document.querySelectorAll("[data-open-picker]").forEach(btn => {
+    btn.onclick = () => {
+      state.openPickerId = state.openPickerId === btn.dataset.openPicker ? null : btn.dataset.openPicker;
+      render();
+    };
+  });
+  const cp = document.getElementById("close-picker");
+  if (cp) cp.onclick = () => { state.openPickerId = null; render(); };
+
+  document.querySelectorAll("[data-pick-rec]").forEach(btn => {
+    btn.onclick = () => {
+      state.selectedRec[c.id][btn.dataset.pickRec] = btn.dataset.pickOpt;
+      state.allowClash[c.id] = false;
+      state.confirmed[c.id] = false;
+      state.downloaded[c.id] = false;
+      state.openPickerId = null;
+      render();
+    };
+  });
+
+  const confirmBtn = document.getElementById("btn-confirm");
+  if (confirmBtn) confirmBtn.onclick = () => { state.confirmed[c.id] = true; render(); };
+
+  const dlBtn = document.getElementById("btn-download");
+  if (dlBtn) dlBtn.onclick = () => { state.downloaded[c.id] = true; render(); };
+
+  const bc = document.getElementById("baja-con");
+  if (bc) bc.onclick = () => { state.bajaResult = "con"; render(); };
+  const bs = document.getElementById("baja-sin");
+  if (bs) bs.onclick = () => { state.bajaResult = "sin"; render(); };
+
+  document.querySelectorAll("[data-pfilter]").forEach(btn => {
+    btn.onclick = () => { state.profFilter = btn.dataset.pfilter; render(); };
+  });
+}
+
+function render() {
+  renderProtoBar();
+  renderChrome();
+  const c = currentCase();
+  const app = document.getElementById("app");
+  if (state.roleId === "ce") app.innerHTML = renderControlEscolar(c);
+  else if (state.roleId === "student") app.innerHTML = renderStudent(c);
+  else app.innerHTML = renderProfesor();
+  bindEvents(c);
+}
+
+render();
+</script>
+</body>
+</html>
