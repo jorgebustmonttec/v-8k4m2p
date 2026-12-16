@@ -247,9 +247,46 @@
   .seg button:last-child { border-right: none; }
   .seg button.active { background: var(--black); color: #FFF; font-weight: 500; }
 
+  /* Payment summary boxes & breakdown rows */
+  .pay-kpis {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .pay-kpi {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 11px 14px;
+    background: var(--bg);
+  }
+  .pay-kpi.today {
+    background: #FFF;
+    border-color: var(--black);
+    border-left: 3px solid var(--black);
+  }
+  .pay-kpi-label { font-size: 12px; color: var(--muted); }
+  .pay-kpi-val { font-size: 19px; font-weight: 700; margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .pay-kpi-sub { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+  tr.tr-sec td {
+    background: var(--bg);
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    padding: 6px 10px;
+  }
+  tr.tr-sub td {
+    background: #FAFAFA;
+    font-weight: 600;
+    border-top: 1px solid var(--border-strong);
+  }
+
   @media (max-width: 820px) {
     .sidebar { display: none; }
     .grid-week { grid-template-columns: 1fr; }
+    .pay-kpis { grid-template-columns: 1fr; }
     .content { padding: 14px; }
   }
 </style>
@@ -641,25 +678,93 @@ function findConflicts(slots) {
   return { clashes, clashKeys };
 }
 
+function getInstallmentDates(period) {
+  if (period.includes("Mayo")) return ["15 may 2027", "15 jun 2027", "15 jul 2027", "15 ago 2027"];
+  if (period.includes("Septiembre")) return ["15 sep 2026", "15 oct 2026", "15 nov 2026", "15 dic 2026"];
+  return ["15 ene 2027", "15 feb 2027", "15 mar 2027", "15 abr 2027"];
+}
+
 function getPaymentLines(c, isPreview) {
-  const lines = [];
-  if (c.bajaDefinitiva) return { lines, total: 0 };
+  const todayLines = [];
+  const futureLines = [];
+  if (c.bajaDefinitiva) return { todayLines, futureLines, dueToday: 0, totalFuture: 0, total: 0 };
+
+  const dates = getInstallmentDates(c.period);
+
   if (c.charges.reinscripcion > 0) {
-    lines.push({ label: "Reinscripción tetramestral", amount: c.charges.reinscripcion });
+    todayLines.push({ label: "Reinscripción tetramestral", due: "Al reinscribir", amount: c.charges.reinscripcion });
   }
+
   if (c.regularAllowed && c.charges.parcialidades > 0) {
-    lines.push({ label: "Parcialidades del periodo (grupo regular)", amount: c.charges.parcialidades });
+    const perInst = Math.round(c.charges.parcialidades / 4);
+    todayLines.push({ label: "Parcialidad 1 de 4 (grupo regular)", due: dates[0], amount: perInst });
+    futureLines.push({ label: "Parcialidad 2 de 4 (grupo regular)", due: dates[1], amount: perInst });
+    futureLines.push({ label: "Parcialidad 3 de 4 (grupo regular)", due: dates[2], amount: perInst });
+    futureLines.push({ label: "Parcialidad 4 de 4 (grupo regular)", due: dates[3], amount: perInst });
   } else {
-    lines.push({ label: "Parcialidades normales (no aplica a Repetidor)", amount: 0, muted: true });
+    futureLines.push({ label: "Parcialidades del periodo (no aplica a Repetidor)", due: "—", amount: 0, muted: true });
   }
+
   for (const r of c.recursar) {
     if (r.lockedReason) continue;
     const optId = state.selectedRec[c.id][r.id];
     if (isPreview || optId !== "WAIT") {
-      lines.push({ label: `Recursamiento ${r.opp} — ${r.name}`, amount: r.cost });
+      todayLines.push({ label: `Recursamiento ${r.opp} — ${r.name}`, due: "Hoy (o abonos en Ventanilla)", amount: r.cost });
     }
   }
-  return { lines, total: lines.reduce((acc, l) => acc + l.amount, 0) };
+
+  const dueToday = todayLines.reduce((acc, l) => acc + l.amount, 0);
+  const totalFuture = futureLines.reduce((acc, l) => acc + l.amount, 0);
+  return { todayLines, futureLines, dueToday, totalFuture, total: dueToday + totalFuture };
+}
+
+function renderPaymentBreakdown(pay, c) {
+  const todaySub = c.regularAllowed
+    ? (c.recursar.length ? "Reinscripción + 1.ª parcialidad + recursamientos" : "Reinscripción + 1.ª parcialidad")
+    : "Reinscripción + materias recursadas (sin parcialidades)";
+  const totalSub = c.regularAllowed
+    ? "Incluye pago inicial + parcialidades 2 a 4"
+    : "Sin parcialidades restantes (Repetidor)";
+
+  return `
+    <div class="pay-kpis">
+      <div class="pay-kpi today">
+        <div class="pay-kpi-label">Monto a pagar hoy</div>
+        <div class="pay-kpi-val">${fmtMoney(pay.dueToday)}</div>
+        <div class="pay-kpi-sub">${todaySub}</div>
+      </div>
+      <div class="pay-kpi">
+        <div class="pay-kpi-label">Total del periodo</div>
+        <div class="pay-kpi-val">${fmtMoney(pay.total)}</div>
+        <div class="pay-kpi-sub">${totalSub}</div>
+      </div>
+    </div>
+    <table>
+      <thead><tr><th>Concepto</th><th>Fecha de pago</th><th class="num">Monto</th></tr></thead>
+      <tbody>
+        <tr class="tr-sec"><td colspan="3">A pagar hoy (al reinscribir)</td></tr>
+        ${pay.todayLines.map(l => `<tr>
+          <td>${l.label}</td>
+          <td class="muted">${l.due}</td>
+          <td class="num">${fmtMoney(l.amount)}</td>
+        </tr>`).join("")}
+        <tr class="tr-sub">
+          <td colspan="2">Subtotal a pagar hoy</td>
+          <td class="num">${fmtMoney(pay.dueToday)}</td>
+        </tr>
+        <tr class="tr-sec"><td colspan="3">Parcialidades restantes del periodo</td></tr>
+        ${pay.futureLines.map(l => `<tr class="${l.muted ? "row-disabled" : ""}">
+          <td>${l.label}</td>
+          <td class="muted">${l.due}</td>
+          <td class="num">${fmtMoney(l.amount)}</td>
+        </tr>`).join("")}
+        <tr class="tr-sub">
+          <td colspan="2">Total del periodo</td>
+          <td class="num">${fmtMoney(pay.total)}</td>
+        </tr>
+      </tbody>
+    </table>
+    ${c.recursar.length ? `<p class="muted small mt8">Los recursamientos (3ra/5ta) se pueden liquidar en abonos parciales en Ventanilla antes del cierre del periodo.</p>` : ""}`;
 }
 
 function renderProtoBar() {
@@ -943,14 +1048,7 @@ function renderControlEscolar(c) {
         : `<div class="alert alert-neutral">Horario pendiente: selecciona grupo arriba para visualizar la distribución semanal y validar empalmes.</div>`}
 
       <div class="mt12">
-        <table>
-          <thead><tr><th>Concepto</th><th class="num">Monto</th></tr></thead>
-          <tbody>
-            ${pay.lines.map(l => `<tr class="${l.muted ? "row-disabled" : ""}"><td>${l.label}</td><td class="num">${fmtMoney(l.amount)}</td></tr>`).join("")}
-            <tr><td><strong>Total estimado</strong></td><td class="num"><strong>${fmtMoney(pay.total)}</strong></td></tr>
-          </tbody>
-        </table>
-        ${c.recursar.length ? `<p class="muted small mt8">Los recursamientos (3ra/5ta) se pueden liquidar en abonos parciales en Ventanilla antes del cierre del periodo.</p>` : ""}
+        ${renderPaymentBreakdown(pay, c)}
       </div>
 
       ${isConfirmed ? `<div class="alert alert-green mt12"><strong>Carga confirmada</strong>La carga quedó guardada y liberada en el portal del alumno para pago.</div>` : ""}
@@ -1069,19 +1167,13 @@ function renderStudent(c) {
 
   html += `
     <div class="mt12" style="padding-top:14px;border-top:1px solid var(--border)">
-      <div class="card-title" style="font-size:13.5px;margin-bottom:8px">${isConfirmed ? "Formato de pago" : "Resumen estimado de pago"}</div>
-      <table>
-        <thead><tr><th>Concepto</th><th class="num">Monto</th></tr></thead>
-        <tbody>
-          ${pay.lines.map(l => `<tr class="${l.muted ? "row-disabled" : ""}"><td>${l.label}</td><td class="num">${fmtMoney(l.amount)}</td></tr>`).join("")}
-          <tr><td><strong>${isConfirmed ? "Total a pagar" : "Total estimado"}</strong></td><td class="num"><strong>${fmtMoney(pay.total)}</strong></td></tr>
-        </tbody>
-      </table>
+      <div class="card-title" style="font-size:13.5px;margin-bottom:10px">${isConfirmed ? "Formato de pago" : "Resumen estimado de pago"}</div>
+      ${renderPaymentBreakdown(pay, c)}
       <div class="actions-row">
-        <span class="muted small">${isConfirmed ? "Folio liberado para ventanilla o pago en línea." : "Disponible cuando Control Escolar confirme tu grupo y horario."}</span>
+        <span class="muted small">${isConfirmed ? "Folio liberado para ventanilla o pago en línea por el monto a pagar hoy." : "Disponible cuando Control Escolar confirme tu grupo y horario."}</span>
         <button class="btn ${isConfirmed ? "btn-primary" : ""}" id="btn-download" ${isConfirmed && (clashes.length === 0 || state.allowClash[c.id]) ? "" : "disabled"}>Descargar formato de pago</button>
       </div>
-      ${state.downloaded[c.id] && isConfirmed ? `<div class="alert alert-green mt8">Formato de pago generado para ${c.name} (${fmtMoney(pay.total)}).</div>` : ""}
+      ${state.downloaded[c.id] && isConfirmed ? `<div class="alert alert-green mt8">Formato de pago generado para ${c.name} — A pagar hoy: ${fmtMoney(pay.dueToday)} (total del periodo: ${fmtMoney(pay.total)}).</div>` : ""}
     </div>
   </div>`;
 
