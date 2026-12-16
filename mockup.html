@@ -474,7 +474,7 @@ const CASES = [
     status: "Repetidor",
     statusTag: "tag-red",
     regularAllowed: false,
-    regularBlockReason: "Alumno Repetidor (3 materias en 3ra): no puede inscribirse a grado regular, solo puede cursar materias recursadas.",
+    regularBlockReason: "Repetidor: solo puede cursar materias recursadas.",
     regularGroups: [],
     regularSubjects: [],
     recursar: [
@@ -519,7 +519,7 @@ const CASES = [
     status: "Repetidor",
     statusTag: "tag-red",
     regularAllowed: false,
-    regularBlockReason: "Límite de distancia (máx. 1 grado): debe aprobar Álgebra (ALG-101, 1.º grado) antes de avanzar a 3.º.",
+    regularBlockReason: "Debe aprobar Álgebra (ALG-101) antes de avanzar a 3.º grado.",
     regularGroups: [],
     regularSubjects: [],
     recursar: [
@@ -546,7 +546,7 @@ const CASES = [
     status: "Repetidor · 5ta",
     statusTag: "tag-red",
     regularAllowed: false,
-    regularBlockReason: "Exclusividad de 5ta oportunidad: este periodo solo puede cursar materias en 5ta. No puede llevar grado regular ni materias en 3ra.",
+    regularBlockReason: "Solo puede cursar materias en 5ta oportunidad este periodo.",
     regularGroups: [],
     regularSubjects: [],
     recursar: [
@@ -561,12 +561,11 @@ const CASES = [
       },
       {
         id: "m2", code: "ADM-201", name: "Administración", opp: "3ra", cost: 1600,
-        lockedReason: "En espera: debe aprobar primero su materia en 5ta oportunidad.",
+        lockedReason: "En espera hasta aprobar 5ta oportunidad",
         options: [],
         defaultOption: null
       }
     ],
-    bajasTest: true,
     charges: { reinscripcion: 1510, parcialidades: 0 }
   },
   {
@@ -706,8 +705,6 @@ function getPaymentLines(c, isPreview) {
     futureLines.push({ label: "Parcialidad 2", due: dates[1], amount: perInst });
     futureLines.push({ label: "Parcialidad 3", due: dates[2], amount: perInst });
     futureLines.push({ label: "Parcialidad 4", due: dates[3], amount: perInst });
-  } else {
-    futureLines.push({ label: "Parcialidades del periodo (no aplica a Repetidor)", due: "—", amount: 0, muted: true });
   }
 
   for (const r of c.recursar) {
@@ -724,11 +721,12 @@ function getPaymentLines(c, isPreview) {
 }
 
 function renderPaymentBreakdown(pay, c) {
+  const hasFuture = pay.futureLines.length > 0;
   return `
     <div class="pay-stack">
       <div class="pay-box today">
         <div class="pay-box-head">
-          <span class="pay-box-title">Monto a pagar hoy (al reinscribir)</span>
+          <span class="pay-box-title">Monto a pagar hoy</span>
           <span class="pay-box-amt">${fmtMoney(pay.dueToday)}</span>
         </div>
         <table>
@@ -743,29 +741,29 @@ function renderPaymentBreakdown(pay, c) {
         </table>
       </div>
 
-      <div class="pay-box future">
-        <div class="pay-box-head">
-          <span class="pay-box-title">Parcialidades restantes del periodo (pagos futuros)</span>
-          <span class="pay-box-amt">${fmtMoney(pay.totalFuture)}</span>
+      ${hasFuture ? `
+        <div class="pay-box future">
+          <div class="pay-box-head">
+            <span class="pay-box-title">Parcialidades restantes del periodo</span>
+            <span class="pay-box-amt">${fmtMoney(pay.totalFuture)}</span>
+          </div>
+          <table>
+            <thead><tr><th>Concepto</th><th>Fecha límite</th><th class="num">Monto</th></tr></thead>
+            <tbody>
+              ${pay.futureLines.map(l => `<tr>
+                <td>${l.label}</td>
+                <td class="muted">${l.due}</td>
+                <td class="num">${fmtMoney(l.amount)}</td>
+              </tr>`).join("")}
+            </tbody>
+          </table>
         </div>
-        <table>
-          <thead><tr><th>Concepto</th><th>Fecha límite</th><th class="num">Monto</th></tr></thead>
-          <tbody>
-            ${pay.futureLines.map(l => `<tr class="${l.muted ? "row-disabled" : ""}">
-              <td>${l.label}</td>
-              <td class="muted">${l.due}</td>
-              <td class="num">${fmtMoney(l.amount)}</td>
-            </tr>`).join("")}
-          </tbody>
-        </table>
-      </div>
 
-      <div class="pay-total-bar">
-        <span style="font-weight:600;font-size:13.5px">Total del periodo completo</span>
-        <strong>${fmtMoney(pay.total)}</strong>
-      </div>
-    </div>
-    ${c.recursar.length ? `<p class="muted small mt8">Los recursamientos (3ra/5ta) se pueden liquidar en abonos parciales en Ventanilla antes del cierre del periodo.</p>` : ""}`;
+        <div class="pay-total-bar">
+          <span style="font-weight:600;font-size:13.5px">Total del periodo</span>
+          <strong>${fmtMoney(pay.total)}</strong>
+        </div>` : ""}
+    </div>`;
 }
 
 function renderProtoBar() {
@@ -875,7 +873,7 @@ function renderControlEscolar(c) {
   if (!c.regularAllowed) {
     html += `
       <div class="card-head">
-        <div class="card-title">1. Materias de grado regular — calculadas del plan</div>
+        <div class="card-title">1. Materias de grado regular</div>
       </div>
       <div class="alert alert-red">${c.regularBlockReason}</div>`;
   } else {
@@ -891,7 +889,7 @@ function renderControlEscolar(c) {
     html += `
       <div class="card-head">
         <div>
-          <div class="card-title">1. Materias de grado regular — calculadas del plan</div>
+          <div class="card-title">1. Materias de grado regular</div>
           <div class="card-note">Grupo anterior: ${c.prevGroup}</div>
         </div>
         ${groupSelectHtml}
@@ -940,7 +938,7 @@ function renderControlEscolar(c) {
     html += `
       <div class="card">
         <div class="card-head">
-          <div class="card-title">2. Materias a recursar — calculadas del historial</div>
+          <div class="card-title">2. Materias a recursar</div>
         </div>
         <table>
           <thead>
@@ -970,7 +968,7 @@ function renderControlEscolar(c) {
         html += `
           <div class="picker">
             <div class="picker-head">
-              <span>Oferta disponible para ${r.name} (${r.opp}) — otro turno primero</span>
+              <span>Grupos disponibles — ${r.name} (${r.opp})</span>
               <button class="btn-link small" id="close-picker">Cerrar</button>
             </div>
             ${r.options.map(o => {
@@ -991,22 +989,6 @@ function renderControlEscolar(c) {
       }
     }
     html += `</div>`;
-  }
-
-  // Mateo Bajas quick test
-  if (c.bajasTest) {
-    html += `
-      <div class="card">
-        <div class="card-head">
-          <div class="card-title">Regla relacionada: Bajas con materia en 5ta</div>
-          <div class="inline-form">
-            <button class="btn btn-sm" id="baja-con">Probar baja con derecho</button>
-            <button class="btn btn-sm" id="baja-sin">Probar baja sin derecho</button>
-          </div>
-        </div>
-        ${state.bajaResult === "con" ? `<div class="alert alert-green">Permitida dentro de ventana. Cancela la carga y mantiene la oportunidad en 5ta.</div>` : ""}
-        ${state.bajaResult === "sin" ? `<div class="alert alert-red">Bloqueada: no se permite baja sin derecho mientras exista una materia activa en 5ta oportunidad.</div>` : ""}
-      </div>`;
   }
 
   // Validation gates for Confirmar carga
@@ -1142,7 +1124,7 @@ function renderStudent(c) {
 
   html += `
     <div class="mt12">
-      <div class="card-title" style="font-size:13.5px;margin-bottom:8px">${isConfirmed ? "Carga horaria confirmada" : "Materias calculadas del plan e historial"}</div>
+      <div class="card-title" style="font-size:13.5px;margin-bottom:8px">${isConfirmed ? "Carga horaria" : "Materias del periodo"}</div>
       ${rows.length ? `
         <table>
           <thead><tr><th>Materia</th><th>Grupo</th><th>Horario</th><th>Oportunidad</th></tr></thead>
@@ -1221,8 +1203,6 @@ function renderProfesor() {
           </tr>`).join("")}
         </tbody>
       </table>
-
-      <p class="muted small mt12">Lista única del salón (sin grupos fantasma). Los alumnos irregulares no se cuentan doble en la matrícula de la carrera.</p>
     </div>`;
 }
 
