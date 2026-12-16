@@ -697,7 +697,7 @@ function getPaymentLines(c, isPreview) {
   const dates = getInstallmentDates(c.period);
 
   if (c.charges.reinscripcion > 0) {
-    todayLines.push({ label: "Reinscripción tetramestral", due: "Al reinscribir", amount: c.charges.reinscripcion });
+    todayLines.push({ label: "Reinscripción tetramestral", due: dates[0], amount: c.charges.reinscripcion });
   }
 
   if (c.regularAllowed && c.charges.parcialidades > 0) {
@@ -714,7 +714,7 @@ function getPaymentLines(c, isPreview) {
     if (r.lockedReason) continue;
     const optId = state.selectedRec[c.id][r.id];
     if (isPreview || optId !== "WAIT") {
-      todayLines.push({ label: `Recursamiento ${r.opp} — ${r.name}`, due: "Hoy (o abonos en Ventanilla)", amount: r.cost });
+      todayLines.push({ label: `Recursamiento ${r.opp} — ${r.name}`, due: dates[0], amount: r.cost });
     }
   }
 
@@ -724,10 +724,6 @@ function getPaymentLines(c, isPreview) {
 }
 
 function renderPaymentBreakdown(pay, c) {
-  const futureMeta = c.regularAllowed
-    ? `${fmtMoney(pay.dueToday)} hoy + ${fmtMoney(pay.totalFuture)} en parcialidades restantes`
-    : `Sin parcialidades restantes (Repetidor)`;
-
   return `
     <div class="pay-stack">
       <div class="pay-box today">
@@ -736,7 +732,7 @@ function renderPaymentBreakdown(pay, c) {
           <span class="pay-box-amt">${fmtMoney(pay.dueToday)}</span>
         </div>
         <table>
-          <thead><tr><th>Concepto</th><th>Fecha de pago</th><th class="num">Monto</th></tr></thead>
+          <thead><tr><th>Concepto</th><th>Fecha límite</th><th class="num">Monto</th></tr></thead>
           <tbody>
             ${pay.todayLines.map(l => `<tr>
               <td>${l.label}</td>
@@ -765,10 +761,7 @@ function renderPaymentBreakdown(pay, c) {
       </div>
 
       <div class="pay-total-bar">
-        <div>
-          <div style="font-weight:600;font-size:13.5px">Total del periodo completo</div>
-          <div class="muted small">${futureMeta}</div>
-        </div>
+        <span style="font-weight:600;font-size:13.5px">Total del periodo completo</span>
         <strong>${fmtMoney(pay.total)}</strong>
       </div>
     </div>
