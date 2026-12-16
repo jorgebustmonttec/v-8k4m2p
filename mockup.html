@@ -702,10 +702,10 @@ function getPaymentLines(c, isPreview) {
 
   if (c.regularAllowed && c.charges.parcialidades > 0) {
     const perInst = Math.round(c.charges.parcialidades / 4);
-    todayLines.push({ label: "Parcialidad 1 de 4 (grupo regular)", due: dates[0], amount: perInst });
-    futureLines.push({ label: "Parcialidad 2 de 4 (grupo regular)", due: dates[1], amount: perInst });
-    futureLines.push({ label: "Parcialidad 3 de 4 (grupo regular)", due: dates[2], amount: perInst });
-    futureLines.push({ label: "Parcialidad 4 de 4 (grupo regular)", due: dates[3], amount: perInst });
+    todayLines.push({ label: "Parcialidad 1", due: dates[0], amount: perInst });
+    futureLines.push({ label: "Parcialidad 2", due: dates[1], amount: perInst });
+    futureLines.push({ label: "Parcialidad 3", due: dates[2], amount: perInst });
+    futureLines.push({ label: "Parcialidad 4", due: dates[3], amount: perInst });
   } else {
     futureLines.push({ label: "Parcialidades del periodo (no aplica a Repetidor)", due: "—", amount: 0, muted: true });
   }
